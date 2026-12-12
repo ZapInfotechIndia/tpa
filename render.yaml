@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: tpa-mitra-commercial
+    runtime: node
+    plan: starter
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATA_DIR
+        value: /app/data
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: DEVELOPER_PASSWORD
+        value: DevMaster@2026
+      - key: DEVELOPER_PIN
+        value: "246810"
+      - key: OTP_TEST_MODE
+        value: "true"
+      - key: REQUIRE_LICENSE_ACTIVATION
+        value: "true"
+    disk:
+      name: tpa-mitra-data
+      mountPath: /app/data
+      sizeGB: 2

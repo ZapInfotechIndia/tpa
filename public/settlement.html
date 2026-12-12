@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settlement - TPA Mitra</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar"><div class="sidebar-header"><div style="display:flex; flex-direction:column; align-items:center;"><img src="/images/tpa-mitra-logo.png" alt="TPA Mitra" class="logo" style="height:36px; width:auto;"><div style="font-size:0.55rem; letter-spacing:2px; opacity:0.7; color:#fff; margin-top:2px; font-weight:600;">TPA &bull; HOSPITAL &bull; INSURANCE</div></div></div><nav class="sidebar-nav"></nav></aside>
+        <main class="main-content">
+            <header class="header-bar">
+                <div class="header-title">Final Settlement — Pending Cases</div>
+                <div class="header-user"><span id="header-user-name" class="font-semibold"></span><button class="btn btn-ghost btn-sm" id="logout-btn">Logout</button></div>
+            </header>
+            <div class="content-area">
+                <div class="card">
+                    <div class="card-head flex-between">
+                        <h2>Cases Pending Document &amp; Paper Settlement</h2>
+                        <button class="btn btn-secondary btn-sm" onclick="loadSettlementPending()">🔄 Refresh</button>
+                    </div>
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>IPD Number</th>
+                                    <th>Patient Name</th>
+                                    <th>Insurance / TPA</th>
+                                    <th>Discharge Date</th>
+                                    <th>Final Bill Amount</th>
+                                    <th>Settlement Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="settlementTbody">
+                                <tr><td colspan="7" class="text-center text-muted" style="padding: 24px;">Loading pending settlements...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="settlementPagination"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Process Settlement Modal -->
+    <div class="modal-overlay" id="settlementModal">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3>Process Final Settlement</h3>
+                <button class="close-btn" onclick="closeSettlementModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-4 text-sm bg-info" style="background:#eff6ff; padding: 12px; border: 1px solid #bfdbfe; border-radius: 6px; color: #1e40af;">
+                    <strong>Patient:</strong> <span id="modalSetPatientName">-</span> | <strong>Final Bill:</strong> <span id="modalSetBillAmt" class="font-semibold">-</span>
+                </div>
+                <div class="field">
+                    <label class="req">TPA / Insurer Approved Amount (INR)</label>
+                    <input type="number" id="setAppAmt" placeholder="0.00">
+                </div>
+                <div class="field">
+                    <label class="req">Physical Paper / Portal Upload Date</label>
+                    <input type="date" id="setUpDate">
+                </div>
+                <div class="field">
+                    <label>Remarks / Deductions Summary</label>
+                    <textarea id="setRemarks" rows="3" placeholder="Optional notes regarding approval/deductions"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeSettlementModal()">Cancel</button>
+                <button class="btn btn-primary" id="btnConfirmSettlement">Confirm Settlement &amp; Move to Payment</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/workflow.js"></script>
+    <script>
+        let selectedAdmissionId = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadSettlementPending();
+
+            document.getElementById('btnConfirmSettlement').addEventListener('click', async () => {
+                const appAmt = parseFloat(document.getElementById('setAppAmt').value);
+                const upDate = document.getElementById('setUpDate').value;
+                const remarks = document.getElementById('setRemarks').value.trim();
+
+                if (isNaN(appAmt) || appAmt < 0 || !upDate) {
+                    showToast('Please enter a valid Approved Amount and Upload Date.', 'warning');
+                    return;
+                }
+
+                const btn = document.getElementById('btnConfirmSettlement');
+                btn.disabled = true;
+                btn.textContent = 'Processing...';
+
+                try {
+                    await apiPost(`/settlement/${selectedAdmissionId}`, {
+                        approved_amount: appAmt,
+                        paper_upload_date: upDate,
+                        remarks
+                    });
+                    showToast('✅ Settlement processed! Case moved to Payment Pending.', 'success');
+
+                    const urlParams = new URLSearchParams(window.location.search);
+                    window.history.replaceState({}, document.title, window.location.pathname);
+                    const returnTo = urlParams.get('returnTo');
+                    if (returnTo) {
+                        window.location.href = returnTo;
+                        return;
+                    }
+
+                    closeSettlementModal();
+                    await loadSettlementPending();
+                    if (typeof loadPendingBadges === 'function') loadPendingBadges();
+                } catch (err) {
+                    // Check if backend blocked due to workflow sequence
+                    if (err && err.payload && err.payload.workflowBlocked && typeof WorkflowGuard !== 'undefined') {
+                        closeSettlementModal();
+                        WorkflowGuard.checkFromApiError(err.payload, selectedAdmissionId);
+                    } else {
+                        showToast('Failed to process settlement: ' + err.message, 'error');
+                    }
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Confirm Settlement & Move to Payment';
+                }
+            });
+        });
+
+        
+        let allItems = [];
+        let currentPage = 1;
+        let itemsPerPage = 10;
+
+        async function loadSettlementPending() {
+            const tbody = document.getElementById('settlementTbody');
+            try {
+                const res = await apiGet('/settlement/pending');
+                allItems = (res && res.data) ? res.data : [];
+                currentPage = 1;
+                renderSettlementTable();
+
+                // If redirected from Patient Folder NEXT button with openId
+                const urlParams = new URLSearchParams(window.location.search);
+                const openId = urlParams.get('openId');
+                if (openId) {
+                    const target = allItems.find(a => a.admission_id === openId);
+                    if (target) {
+                        openSettlementModal(target.admission_id, `${target.first_name} ${target.last_name || ''}`.trim(), target.final_bill_amount || 0);
+                    } else {
+                        // In case it was already loaded or fetch individual record
+                        apiGet(`/settlement/${openId}`).then(sRes => {
+                            if (sRes && sRes.data) {
+                                const s = sRes.data;
+                                openSettlementModal(openId, `${s.first_name} ${s.last_name || ''}`.trim(), s.final_bill_amount || 0);
+                            } else {
+                                apiGet(`/admissions/${openId}`).then(aRes => {
+                                    if (aRes && aRes.data) {
+                                        const a = aRes.data;
+                                        const finalBill = (a.discharge && a.discharge.final_bill_amount) ? a.discharge.final_bill_amount : (a.costs && a.costs.total_cost ? a.costs.total_cost : 0);
+                                        openSettlementModal(openId, `${a.patient.first_name} ${a.patient.last_name || ''}`.trim(), finalBill);
+                                    }
+                                }).catch(()=>{});
+                            }
+                        }).catch(() => {});
+                    }
+                }
+            } catch (err) {
+                console.error('Failed to load list:', err);
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center text-danger" style="padding: 24px;">Error loading data.</td></tr>';
+            }
+        }
+
+        function renderSettlementTable() {
+            const tbody = document.getElementById('settlementTbody');
+            const total = allItems.length;
+
+            if (total === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted" style="padding: 24px;">No patients currently awaiting settlement.</td></tr>';
+                if (window.renderPaginationControls) {
+                    window.renderPaginationControls('settlementPagination', { total: 0, page: 1, limit: itemsPerPage, totalPages: 1, showingStart: 0, showingEnd: 0 }, null, null);
+                }
+                return;
+            }
+
+            const totalPages = Math.ceil(total / itemsPerPage);
+            if (currentPage > totalPages) currentPage = totalPages;
+            if (currentPage < 1) currentPage = 1;
+
+            const startIndex = (currentPage - 1) * itemsPerPage;
+            const endIndex = Math.min(startIndex + itemsPerPage, total);
+            const pageItems = allItems.slice(startIndex, endIndex);
+
+            tbody.innerHTML = pageItems.map(adm => getRowHtml(adm)).join('');
+
+            if (window.renderPaginationControls) {
+                window.renderPaginationControls('settlementPagination', { 
+                    total, 
+                    page: currentPage, 
+                    limit: itemsPerPage, 
+                    totalPages, 
+                    showingStart: startIndex + 1, 
+                    showingEnd: endIndex 
+                }, (newPage) => {
+                    currentPage = newPage;
+                    renderSettlementTable();
+                }, (newLimit) => {
+                    itemsPerPage = newLimit;
+                    currentPage = 1;
+                    renderSettlementTable();
+                });
+            }
+        }
+
+        function getRowHtml(adm) {
+            return `
+                    <tr>
+                        <td class="font-mono font-semibold" style="${adm.ipd_number && String(adm.ipd_number).startsWith('TEM.IPD') ? 'color: #ef4444;' : ''}">${adm.ipd_number || '-'} ${adm.ipd_number && String(adm.ipd_number).startsWith('TEM.IPD') ? `<button title="Update Permanent IPD" style="background:none; border:none; cursor:pointer; font-size:14px; margin-left:5px; padding: 2px;" onclick="event.stopPropagation(); window.openUpdateIpdModal('${adm.admission_id}', '${adm.ipd_number}')">&#9998;</button>` : ''}</td>
+                        <td><a href="patient-folder.html?id=${adm.admission_id}" class="font-semibold text-primary" style="text-decoration:none;">${adm.first_name} ${adm.last_name || ''}</a></td>
+                        <td>${adm.insurer_name || '-'}</td>
+                        <td>${formatDate(adm.discharge_date)}</td>
+                        <td class="font-semibold">${formatINR(adm.final_bill_amount)}</td>
+                        <td><span class="badge badge-warning">${adm.current_status}</span></td>
+                        <td>
+                            <button class="btn btn-sm btn-primary" onclick="initiateSettlementWorkflow('${adm.admission_id}', '${adm.first_name} ${adm.last_name || ''}', ${adm.final_bill_amount || 0})">Process Settlement</button>
+                        </td>
+                    </tr>
+                `;
+        }
+        
+        window.getRowHtml = getRowHtml;
+        window.loadSettlementPending = loadSettlementPending;
+        window.renderSettlementTable = renderSettlementTable;
+
+        async function initiateSettlementWorkflow(admId, patName, billAmt) {
+            const answer = await showQuestionConfirm('Have you uploaded the needful papers?', {
+                title: 'Settlement Confirmation',
+                yesLabel: 'YES',
+                noLabel: 'NO'
+            });
+            if (answer === 'YES') {
+                openSettlementModal(admId, patName, billAmt);
+            } else if (answer === 'NO') {
+                window.location.href = `patient-folder.html?id=${encodeURIComponent(admId)}&action=settlement`;
+            }
+        }
+        window.initiateSettlementWorkflow = initiateSettlementWorkflow;
+    
+        async function openSettlementModal(admId, patName, billAmt) {
+            if (typeof WorkflowGuard !== 'undefined') {
+                const canProceed = await WorkflowGuard.check(admId, 4);
+                if (!canProceed) return;
+            }
+            selectedAdmissionId = admId;
+            document.getElementById('modalSetPatientName').textContent = patName;
+            document.getElementById('modalSetBillAmt').textContent = formatINR(billAmt);
+            document.getElementById('setAppAmt').value = billAmt > 0 ? billAmt : '';
+            document.getElementById('setUpDate').value = new Date().toISOString().split('T')[0];
+            document.getElementById('setRemarks').value = '';
+            document.getElementById('settlementModal').classList.add('active');
+        }
+
+        function closeSettlementModal() {
+            document.getElementById('settlementModal').classList.remove('active');
+        }
+
+        window.openSettlementModal = openSettlementModal;
+        window.closeSettlementModal = closeSettlementModal;
+    </script>
+</body>
+</html>
+
+
+
+
+

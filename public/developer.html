@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Developer Licensing Console - TPA Mitra</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+    <style>
+        body { background: #0f172a; color: #f8fafc; font-family: 'Inter', sans-serif; margin: 0; }
+        .dev-wrap { max-width: 1100px; margin: 30px auto; padding: 0 18px; }
+        .dev-card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 22px; margin-bottom: 20px; }
+        .dev-card h3 { margin-top: 0; color: #fff; }
+        .dev-input { width: 100%; padding: 9px 12px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 14px; }
+        .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+        table.dev-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        table.dev-table th, table.dev-table td { padding: 10px; border-bottom: 1px solid #334155; text-align: left; }
+        table.dev-table th { color: #94a3b8; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <div class="dev-wrap">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:10px;">
+            <div>
+                <h2 style="margin:0;">Developer Licensing &amp; 2FA Console</h2>
+                <div style="font-size:12px; color:#94a3b8;">Protected Master Control for RS256 Keys, Multi-Seat Control, Payments &amp; Update Broadcasts</div>
+            </div>
+            <div style="display:flex; gap:10px;">
+                <a href="activation.html" class="btn btn-sm btn-secondary" style="text-decoration:none;">Onboarding Screen</a>
+                <a href="index.html" class="btn btn-sm btn-secondary" style="text-decoration:none;">App Login</a>
+                <button id="btnDevLogout" class="btn btn-sm" style="display:none; background:#dc2626; color:#fff; border:none;">Lock Console</button>
+            </div>
+        </div>
+
+        <!-- Auth Card -->
+        <div id="devAuthCard" class="dev-card" style="max-width:440px; margin:40px auto;">
+            <h3>Developer 2-Step Verification</h3>
+            <p style="font-size:12px; color:#94a3b8;">Default test credentials (set via env in production): Password <code>DevMaster@2026</code>, 2FA PIN <code>246810</code></p>
+            <div class="field mb-3">
+                <label style="color:#cbd5e1;">Developer Master Password</label>
+                <input type="password" id="devPassword" class="dev-input" placeholder="Enter Master Password">
+            </div>
+            <div class="field mb-3">
+                <label style="color:#cbd5e1;">2FA Security PIN</label>
+                <input type="password" id="devPin" class="dev-input" placeholder="Enter 2FA PIN">
+            </div>
+            <div id="devAuthErr" style="color:#f87171; font-size:13px; margin-bottom:10px;"></div>
+            <button id="btnDevLogin" class="btn btn-primary w-full">Unlock Developer Console</button>
+        </div>
+
+        <!-- Main Console -->
+        <div id="devDashboard" style="display:none;">
+            <div class="grid-2">
+                <!-- Issue License -->
+                <div class="dev-card">
+                    <h3>Issue RS256 License Key</h3>
+                    <div class="field mb-2">
+                        <label style="color:#cbd5e1;">Hospital Name</label>
+                        <input type="text" id="issHosp" class="dev-input" placeholder="Hospital Name">
+                    </div>
+                    <div class="field mb-2">
+                        <label style="color:#cbd5e1;">Target Hardware ID (optional / ANY)</label>
+                        <input type="text" id="issHwid" class="dev-input" placeholder="Auto uses current instance HWID">
+                    </div>
+                    <div class="grid-2" style="gap:10px;">
+                        <div class="field">
+                            <label style="color:#cbd5e1;">Plan Tier</label>
+                            <select id="issTier" class="dev-input">
+                                <option value="PRO">PRO</option>
+                                <option value="ENTERPRISE">ENTERPRISE</option>
+                                <option value="TRIAL">TRIAL</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label style="color:#cbd5e1;">Max Seats</label>
+                            <input type="number" id="issSeats" class="dev-input" value="5" min="1">
+                        </div>
+                    </div>
+                    <div class="field mt-2 mb-3">
+                        <label style="color:#cbd5e1;">Validity (Days)</label>
+                        <input type="number" id="issDays" class="dev-input" value="365" min="1">
+                    </div>
+                    <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:#cbd5e1; margin-bottom:12px;">
+                        <input type="checkbox" id="issApply" checked> Apply directly to this Cloud instance
+                    </label>
+                    <button id="btnIssueKey" class="btn btn-primary w-full">Generate Signed License Key</button>
+                    <textarea id="issuedKeyOut" rows="3" class="dev-input mt-3" style="display:none; font-family:monospace; font-size:11px;" readonly></textarea>
+                </div>
+
+                <!-- Broadcast Update Announcement -->
+                <div class="dev-card">
+                    <h3>Broadcast Software Update / Amendment</h3>
+                    <div class="field mb-2">
+                        <label style="color:#cbd5e1;">Release Version</label>
+                        <input type="text" id="annVersion" class="dev-input" value="2.1.0">
+                    </div>
+                    <div class="field mb-2">
+                        <label style="color:#cbd5e1;">Announcement Title</label>
+                        <input type="text" id="annTitle" class="dev-input" placeholder="e.g. New IRDAI Form Update Available">
+                    </div>
+                    <div class="field mb-3">
+                        <label style="color:#cbd5e1;">Message to All Users</label>
+                        <textarea id="annMsg" rows="3" class="dev-input" placeholder="Describe changes, amendments, or backup reminders..."></textarea>
+                    </div>
+                    <div style="display:flex; gap:10px;">
+                        <button id="btnPublishAnn" class="btn btn-primary" style="flex:1; background:#10b981; border-color:#10b981;">Publish Notice</button>
+                        <button id="btnClearAnn" class="btn btn-secondary">Clear Active</button>
+                    </div>
+                    <div id="annOut" style="margin-top:10px; font-size:13px; color:#4ade80;"></div>
+                </div>
+            </div>
+
+            <!-- Active Seats -->
+            <div class="dev-card">
+                <h3>Registered Device Seats (<span id="seatUsageTxt">0/0</span>)</h3>
+                <table class="dev-table">
+                    <thead>
+                        <tr><th>Fingerprint</th><th>Label</th><th>IP</th><th>Status</th><th>Last Seen</th><th>Action</th></tr>
+                    </thead>
+                    <tbody id="seatsTbody"></tbody>
+                </table>
+            </div>
+
+            <!-- Transactions -->
+            <div class="dev-card">
+                <h3>Payment &amp; PhonePe Webhook Transactions</h3>
+                <table class="dev-table">
+                    <thead>
+                        <tr><th>Tx ID</th><th>Hospital</th><th>Plan</th><th>Amount</th><th>Status</th><th>Time</th></tr>
+                    </thead>
+                    <tbody id="txTbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function checkDevSession() {
+            const res = await fetch('/api/developer/me');
+            const data = await res.json();
+            if (data.isDeveloper) {
+                document.getElementById('devAuthCard').style.display = 'none';
+                document.getElementById('devDashboard').style.display = 'block';
+                document.getElementById('btnDevLogout').style.display = 'inline-block';
+                loadOverview();
+            } else {
+                document.getElementById('devAuthCard').style.display = 'block';
+                document.getElementById('devDashboard').style.display = 'none';
+                document.getElementById('btnDevLogout').style.display = 'none';
+            }
+        }
+
+        async function loadOverview() {
+            const res = await fetch('/api/developer/overview');
+            const json = await res.json();
+            if (!json.success) return;
+            const { license, seats, transactions } = json.data;
+
+            document.getElementById('issHosp').value = license.hospitalName || 'Hospital Customer';
+            document.getElementById('issHwid').value = license.hwid || '';
+            document.getElementById('seatUsageTxt').textContent = `${license.activeSeats} / ${license.maxSeats} (${license.planTier} - ${license.status})`;
+
+            const seatsTbody = document.getElementById('seatsTbody');
+            seatsTbody.innerHTML = seats.length === 0
+                ? '<tr><td colspan="6" style="color:#94a3b8;">No terminals registered yet.</td></tr>'
+                : seats.map(s => `
+                    <tr>
+                        <td><code>${s.device_fingerprint}</code></td>
+                        <td>${s.device_label || '-'}</td>
+                        <td>${s.ip_address || '-'}</td>
+                        <td><b>${s.status}</b></td>
+                        <td>${s.last_seen}</td>
+                        <td>
+                            ${s.status === 'ACTIVE'
+                                ? `<button class="btn btn-sm" style="background:#dc2626;color:#fff;border:none;" onclick="toggleSeat('${s.seat_id}','revoke')">Revoke</button>`
+                                : `<button class="btn btn-sm" style="background:#10b981;color:#fff;border:none;" onclick="toggleSeat('${s.seat_id}','restore')">Restore</button>`
+                            }
+                        </td>
+                    </tr>
+                `).join('');
+
+            const txTbody = document.getElementById('txTbody');
+            txTbody.innerHTML = transactions.length === 0
+                ? '<tr><td colspan="6" style="color:#94a3b8;">No transactions recorded yet.</td></tr>'
+                : transactions.map(t => `
+                    <tr>
+                        <td><code>${t.transaction_id}</code></td>
+                        <td>${t.hospital_name || '-'}</td>
+                        <td>${t.plan_tier} (${t.max_seats} seats)</td>
+                        <td>&#8377;${t.amount_inr}</td>
+                        <td><b>${t.status}</b></td>
+                        <td>${t.created_at}</td>
+                    </tr>
+                `).join('');
+        }
+
+        window.toggleSeat = async (seatId, action) => {
+            await fetch(`/api/developer/seats/${seatId}/${action}`, { method: 'POST' });
+            loadOverview();
+        };
+
+        document.getElementById('btnDevLogin').onclick = async () => {
+            const password = document.getElementById('devPassword').value;
+            const pin = document.getElementById('devPin').value;
+            const errEl = document.getElementById('devAuthErr');
+            errEl.textContent = '';
+            const res = await fetch('/api/developer/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ password, pin })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                errEl.textContent = data.message || 'Authentication failed';
+                return;
+            }
+            checkDevSession();
+        };
+
+        document.getElementById('btnDevLogout').onclick = async () => {
+            await fetch('/api/developer/logout', { method: 'POST' });
+            checkDevSession();
+        };
+
+        document.getElementById('btnIssueKey').onclick = async () => {
+            const res = await fetch('/api/developer/issue-license', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    hospitalName: document.getElementById('issHosp').value,
+                    hwid: document.getElementById('issHwid').value,
+                    tier: document.getElementById('issTier').value,
+                    maxSeats: document.getElementById('issSeats').value,
+                    validityDays: document.getElementById('issDays').value,
+                    applyImmediately: document.getElementById('issApply').checked
+                })
+            });
+            const data = await res.json();
+            const out = document.getElementById('issuedKeyOut');
+            if (data.success) {
+                out.style.display = 'block';
+                out.value = data.licenseKey;
+                loadOverview();
+            }
+        };
+
+        document.getElementById('btnPublishAnn').onclick = async () => {
+            const res = await fetch('/api/developer/announcement', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    version: document.getElementById('annVersion').value,
+                    title: document.getElementById('annTitle').value,
+                    message: document.getElementById('annMsg').value
+                })
+            });
+            const data = await res.json();
+            document.getElementById('annOut').textContent = data.success ? 'Update announcement published to all users!' : (data.message || 'Error');
+        };
+
+        document.getElementById('btnClearAnn').onclick = async () => {
+            await fetch('/api/developer/announcement/clear', { method: 'POST' });
+            document.getElementById('annOut').textContent = 'Cleared active announcement.';
+        };
+
+        checkDevSession();
+    </script>
+</body>
+</html>

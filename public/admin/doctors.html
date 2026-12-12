@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctor Master - Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/components.css">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar"><div class="sidebar-header"><div style="display:flex; flex-direction:column; align-items:center;"><img src="/images/tpa-mitra-logo.png" alt="TPA Mitra" class="logo" style="height:36px; width:auto;"><div style="font-size:0.55rem; letter-spacing:2px; opacity:0.7; color:#fff; margin-top:2px; font-weight:600;">TPA &bull; HOSPITAL &bull; INSURANCE</div></div></div><nav class="sidebar-nav"></nav></aside>
+        <main class="main-content">
+            <header class="header-bar">
+                <div class="header-title flex align-center gap-2"><span class="text-muted text-sm" onclick="location.href='index.html'" style="cursor:pointer;">Admin &gt; </span> Doctor Master</div>
+                <div class="header-user"><span id="header-user-name" class="font-semibold"></span><button class="btn btn-ghost btn-sm" id="logout-btn">Logout</button></div>
+            </header>
+            <div class="content-area">
+                <div class="card mb-4"><div class="card-body flex-between">
+                    <input type="text" id="docSearch" placeholder="Search Doctors by Name or Reg. Number..." class="w-full" style="max-width: 400px; padding: 10px;">
+                    <button class="btn btn-primary" onclick="openDocModal()">➕ Add Doctor</button>
+                </div></div>
+                <div class="card">
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead><tr><th>Name</th><th>Qualification</th><th>State Code</th><th>Reg. Number</th><th>Contact</th><th>Status</th><th>Actions</th></tr></thead>
+                            <tbody id="doctorsTbody">
+                                <tr><td colspan="7" class="text-center text-muted" style="padding: 24px;">Loading doctors...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Doctor Modal -->
+    <div class="modal-overlay" id="docModal">
+        <div class="modal-dialog">
+            <div class="modal-header"><h3 id="modalTitle">Add Doctor</h3><button class="close-btn" onclick="closeDocModal()">×</button></div>
+            <div class="modal-body">
+                <div class="field"><label class="req">Doctor Full Name</label><input type="text" id="docName" placeholder="Dr. First Last"></div>
+                <div class="field"><label class="req">Qualification</label><input type="text" id="docQual" placeholder="e.g. MBBS, MD (General Medicine)"></div>
+                <div class="grid2">
+                    <div class="field"><label class="req">State Registration Number</label><input type="text" id="docRegNo" placeholder="e.g. MMC-2018-9921"></div>
+                    <div class="field"><label>State Code</label><input type="text" id="docStateCode" placeholder="e.g. MH, DL"></div>
+                </div>
+                <div class="field"><label>Contact Number</label><input type="text" id="docContact" placeholder="10-digit mobile number"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeDocModal()">Cancel</button>
+                <button class="btn btn-primary" id="btnSaveDoc">Save Doctor</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/app.js"></script>
+    <script>
+        let editingDoctorId = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadDoctors();
+
+            let debounceTimer;
+            document.getElementById('docSearch').addEventListener('input', (e) => {
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(() => loadDoctors(e.target.value), 300);
+            });
+
+            document.getElementById('btnSaveDoc').addEventListener('click', async () => {
+                const name = document.getElementById('docName').value.trim();
+                const qual = document.getElementById('docQual').value.trim();
+                const reg = document.getElementById('docRegNo').value.trim();
+                const stateCode = document.getElementById('docStateCode').value.trim();
+                const contact = document.getElementById('docContact').value.trim();
+
+                if (!name || !qual || !reg) {
+                    showToast('Doctor Name, Qualification, and Reg Number are required.', 'warning');
+                    return;
+                }
+
+                try {
+                    if (editingDoctorId) {
+                        await apiPut(`/admin/doctors/${editingDoctorId}`, {
+                            name, qualification: qual, registration_number: reg, state_code: stateCode, contact, is_active: 1
+                        });
+                        showToast('Doctor updated successfully!', 'success');
+                    } else {
+                        await apiPost('/admin/doctors', {
+                            name, qualification: qual, registration_number: reg, state_code: stateCode, contact
+                        });
+                        showToast('Doctor added successfully!', 'success');
+                    }
+                    closeDocModal();
+                    await loadDoctors();
+                } catch (err) {
+                    showToast('Failed to save doctor: ' + err.message, 'error');
+                }
+            });
+        });
+
+        async function loadDoctors(q = '') {
+            const tbody = document.getElementById('doctorsTbody');
+            try {
+                const res = await apiGet('/admin/doctors', { q });
+                const docs = (res && res.data) ? res.data : [];
+
+                if (docs.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted" style="padding: 24px;">No doctors found. Click "➕ Add Doctor" to register treating physicians.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = docs.map(d => `
+                    <tr>
+                        <td class="font-semibold text-primary">${d.name}</td>
+                        <td>${d.qualification || '-'}</td>
+                        <td>${d.state_code || '-'}</td>
+                        <td class="font-mono">${d.registration_number}</td>
+                        <td class="font-mono text-sm">${d.contact || '-'}</td>
+                        <td><span class="badge ${d.is_active ? 'badge-active' : 'badge-secondary'}">${d.is_active ? 'Active' : 'Inactive'}</span></td>
+                        <td>
+                            <button class="btn btn-sm btn-secondary" onclick="editDoc('${d.doctor_id}', '${escapeAttr(d.name)}', '${escapeAttr(d.qualification)}', '${escapeAttr(d.registration_number)}', '${escapeAttr(d.state_code)}', '${escapeAttr(d.contact)}')">Edit</button>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (err) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger" style="padding: 24px;">Error loading doctors.</td></tr>';
+            }
+        }
+
+        function escapeAttr(str) {
+            if (!str) return '';
+            return String(str).replace(/'/g, "\\'").replace(/"/g, '&quot;');
+        }
+
+        function openDocModal() {
+            editingDoctorId = null;
+            document.getElementById('modalTitle').textContent = 'Add Doctor';
+            document.getElementById('docName').value = '';
+            document.getElementById('docQual').value = '';
+            document.getElementById('docRegNo').value = '';
+            document.getElementById('docStateCode').value = '';
+            document.getElementById('docContact').value = '';
+            document.getElementById('docModal').classList.add('active');
+        }
+
+        function editDoc(id, name, qual, reg, stateCode, contact) {
+            editingDoctorId = id;
+            document.getElementById('modalTitle').textContent = 'Edit Doctor';
+            document.getElementById('docName').value = name;
+            document.getElementById('docQual').value = qual;
+            document.getElementById('docRegNo').value = reg;
+            document.getElementById('docStateCode').value = stateCode;
+            document.getElementById('docContact').value = contact;
+            document.getElementById('docModal').classList.add('active');
+        }
+
+        function closeDocModal() {
+            document.getElementById('docModal').classList.remove('active');
+        }
+
+        window.openDocModal = openDocModal;
+        window.editDoc = editDoc;
+        window.closeDocModal = closeDocModal;
+    </script>
+</body>
+</html>

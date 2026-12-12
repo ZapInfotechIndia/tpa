@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - TPA Mitra</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/components.css">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar"><div class="sidebar-header"><div style="display:flex; flex-direction:column; align-items:center;"><img src="/images/tpa-mitra-logo.png" alt="TPA Mitra" class="logo" style="height:36px; width:auto;"><div style="font-size:0.55rem; letter-spacing:2px; opacity:0.7; color:#fff; margin-top:2px; font-weight:600;">TPA &bull; HOSPITAL &bull; INSURANCE</div></div></div><nav class="sidebar-nav"></nav></aside>
+        <main class="main-content">
+            <header class="header-bar">
+                <div class="header-title">Admin Panel</div>
+                <div class="header-user"><span id="header-user-name" class="font-semibold"></span><button class="btn btn-ghost btn-sm" id="logout-btn">Logout</button></div>
+            </header>
+            <div class="content-area">
+                <div class="grid4">
+                    <div class="card" style="cursor:pointer" onclick="location.href='hospital.html'">
+                        <div class="card-body text-center">
+                            <img src="/images/tpa-mitra-logo.png" alt="TPA Mitra" style="height:36px; width:auto; margin-bottom:8px;">
+                            <h3 class="font-semibold text-lg">Hospital Settings</h3>
+                            <div class="text-sm text-muted mt-2">Manage base hospital profile</div>
+                        </div>
+                    </div>
+                    <div class="card" style="cursor:pointer" onclick="location.href='doctors.html'">
+                        <div class="card-body text-center">
+                            <div class="text-3xl mb-2">👨‍⚕️</div>
+                            <h3 class="font-semibold text-lg">Doctor Master</h3>
+                            <div class="text-sm text-muted mt-2">12 Active Doctors</div>
+                        </div>
+                    </div>
+                    <div class="card" style="cursor:pointer" onclick="location.href='insurers.html'">
+                        <div class="card-body text-center">
+                            <div class="text-3xl mb-2">&#127970;</div>
+                            <h3 class="font-semibold text-lg">Insurance/TPA Master</h3>
+                            <div class="text-sm text-muted mt-2">Manage Insurers, TPAs &amp; Portal URLs</div>
+                        </div>
+                    </div>
+                    
+                    
+                    <div class="card" style="cursor:pointer" onclick="location.href='tariff.html'">
+                        <div class="card-body text-center">
+                            <div class="text-3xl mb-2">📋</div>
+                            <h3 class="font-semibold text-lg">Tariff Master</h3>
+                            <div class="text-sm text-muted mt-2">Agreed MOU &amp; Package Rates</div>
+                        </div>
+                    </div>
+                    <div class="card" style="cursor:pointer" onclick="location.href='operators.html'">
+                        <div class="card-body text-center">
+                            <div class="text-3xl mb-2">👥</div>
+                            <h3 class="font-semibold text-lg">Operator Management</h3>
+                            <div class="text-sm text-muted mt-2">5 Active Users</div>
+                        </div>
+                    </div>
+                    <div class="card" style="cursor:pointer" onclick="location.href='templates.html'">
+                        <div class="card-body text-center">
+                            <div class="text-3xl mb-2">📄</div>
+                            <h3 class="font-semibold text-lg">Pre-Auth Templates</h3>
+                            <div class="text-sm text-muted mt-2">Map fillable PDFs</div>
+                        </div>
+                    </div>
+                    <div class="card" style="cursor:pointer" onclick="location.href='audit.html'">
+                        <div class="card-body text-center">
+                            <div class="text-3xl mb-2">🔒</div>
+                            <h3 class="font-semibold text-lg">Audit Logs</h3>
+                            <div class="text-sm text-muted mt-2">View system activity</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="../js/api.js"></script>
+    <script src="../js/app.js"></script>
+</body>
+</html>

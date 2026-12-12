@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Master Register - TPA Mitra</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+    <style>
+        .register-table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            max-height: calc(100vh - 220px);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--surface);
+        }
+        .register-table {
+            border-collapse: separate;
+            border-spacing: 0;
+            white-space: nowrap;
+            width: 100%;
+        }
+        .register-table th, .register-table td {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            border-right: 1px solid var(--border);
+            font-size: 13px;
+        }
+        .register-table th {
+            background: var(--surface-2);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            font-weight: 600;
+        }
+        /* Sticky First Column */
+        .register-table th:first-child, .register-table td:first-child {
+            position: sticky;
+            left: 0;
+            background: var(--surface);
+            z-index: 11;
+            box-shadow: 2px 0 5px -2px rgba(0,0,0,0.1);
+        }
+        .register-table th:first-child { z-index: 12; background: var(--surface-2); }
+        .row-yellow td:first-child { background: var(--row-yellow); }
+        .row-green td:first-child { background: var(--row-green); }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar"><div class="sidebar-header"><div style="display:flex; flex-direction:column; align-items:center;"><img src="/images/tpa-mitra-logo.png" alt="TPA Mitra" class="logo" style="height:36px; width:auto;"><div style="font-size:0.55rem; letter-spacing:2px; opacity:0.7; color:#fff; margin-top:2px; font-weight:600;">TPA &bull; HOSPITAL &bull; INSURANCE</div></div></div><nav class="sidebar-nav"></nav></aside>
+        <main class="main-content">
+            <header class="header-bar">
+                <div class="header-title">Consolidated Cashless Master Register</div>
+                <div class="header-user"><span id="header-user-name" class="font-semibold"></span><button class="btn btn-ghost btn-sm" id="logout-btn">Logout</button></div>
+            </header>
+            <div class="content-area" style="padding-bottom: 0;">
+                <!-- Admin Batch Action Bar -->
+                <div id="adminBatchBar" style="display:none; align-items:center; justify-content:space-between; background:#fef2f2; border:1px solid #fca5a5; padding:10px 16px; border-radius:6px; margin-bottom:14px;">
+                    <div style="font-weight:600; color:#991b1b;">
+                        Selected Patients: <span id="selectedCount" style="font-size:1.1rem; color:#b91c1c;">0</span>
+                    </div>
+                    <button class="btn btn-danger btn-sm" id="btnDeleteSelected" onclick="deleteSelectedPatients()">🗑️ Delete Selected</button>
+                </div>
+
+                <div class="flex-between mb-4">
+                    <div class="flex gap-4">
+                        <input type="text" id="regSearchInput" placeholder="Search by Patient Name, UHID, IPD, Claim..." style="width: 320px; padding: 8px 12px;" class="form-control">
+                        <select id="regStatusFilter" style="padding: 8px 12px; border: 1px solid var(--border); border-radius: 4px;">
+                            <option value="">All Workflow Statuses</option>
+                            <option value="ADMITTED">Admitted</option>
+                            <option value="PREAUTH_GENERATED">Pre-Auth Generated</option>
+                            <option value="ADMISSION_ACTIVE">Admission Active</option>
+                            <option value="DISCHARGE_PENDING">Discharge Pending</option>
+                            <option value="SETTLEMENT_PENDING">Settlement Pending</option>
+                            <option value="PAYMENT_PENDING">Payment Pending</option>
+                            <option value="PARTIAL_PAYMENT">Partial Payment</option>
+                            <option value="PAYMENT_RECEIVED">Payment Received</option>
+                            <option value="RECONSIDERATION_PENDING">Reconsideration Pending</option>
+                            <option value="CLOSED">Case Closed</option>
+                        </select>
+                    </div>
+                    <div class="flex gap-2">
+                        <button class="btn btn-secondary btn-sm" id="btnExportCsv">⬇️ Export CSV</button>
+                        <button class="btn btn-primary btn-sm" id="btnExportXlsx">⬇️ Export XLSX</button>
+                    </div>
+                </div>
+                
+                <div class="register-table-wrapper">
+                    <table class="register-table">
+                        <thead>
+                            <tr id="registerTheadRow">
+                                <th class="admin-col" style="display:none; width:40px; text-align:center;"><input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll(this)"></th>
+                                <th>Patient Name</th>
+                                <th>IPD Number</th>
+                                <th>UHID</th>
+                                <th>Claim Number</th>
+                                <th>Insurance Company</th>
+                                <th>TPA</th>
+                                <th>Date of Admission</th>
+                                <th>Date of Discharge</th>
+                                <th>Treatment Line</th>
+                                <th>Total Bill (₹)</th>
+                                <th>Approved Amount (₹)</th>
+                                <th>Received Amount (₹)</th>
+                                <th>TDS (₹)</th>
+                                <th>Deduction (₹)</th>
+                                <th>Transaction / UTR ID</th>
+                                <th>Payment Date</th>
+                                <th>Reconsideration</th>
+                                <th>Remarks</th>
+                                <th>Status</th>
+                                <th class="admin-col" style="display:none; text-align:center;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="registerTbody">
+                            <tr><td colspan="21" class="text-center text-muted" style="padding: 24px;">Loading master register data...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <!-- Pagination Controls -->
+                <div id="registerPagination"></div>
+            </div>
+        </main>
+    </div>
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        let currentUser = null;
+        let currentPage = 1;
+        let currentLimit = 25;
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                const userRes = await apiGet('/auth/me').catch(() => null);
+                if (userRes && userRes.data) currentUser = userRes.data;
+            } catch (e) {}
+
+            loadRegister();
+
+            let debounceTimer = null;
+            document.getElementById('regSearchInput').addEventListener('input', () => {
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(() => {
+                    currentPage = 1;
+                    loadRegister();
+                }, 300);
+            });
+
+            document.getElementById('regStatusFilter').addEventListener('change', () => {
+                currentPage = 1;
+                loadRegister();
+            });
+
+            document.getElementById('btnExportXlsx').addEventListener('click', () => {
+                const q = document.getElementById('regSearchInput').value.trim();
+                const status = document.getElementById('regStatusFilter').value;
+                window.location.href = `/api/register/export?format=xlsx&q=${encodeURIComponent(q)}&status=${encodeURIComponent(status)}`;
+            });
+
+            document.getElementById('btnExportCsv').addEventListener('click', () => {
+                const q = document.getElementById('regSearchInput').value.trim();
+                const status = document.getElementById('regStatusFilter').value;
+                window.location.href = `/api/register/export?format=csv&q=${encodeURIComponent(q)}&status=${encodeURIComponent(status)}`;
+            });
+        });
+
+        async function loadRegister() {
+            const tbody = document.getElementById('registerTbody');
+            const q = document.getElementById('regSearchInput').value.trim();
+            const status = document.getElementById('regStatusFilter').value;
+            const isAdmin = currentUser && currentUser.role === 'ADMIN';
+
+            // Show or hide admin header columns
+            document.querySelectorAll('.admin-col').forEach(el => {
+                el.style.display = isAdmin ? 'table-cell' : 'none';
+            });
+
+            try {
+                const res = await apiGet('/register', { q, status, page: currentPage, limit: currentLimit });
+                const rows = (res && res.data) ? res.data : [];
+
+                if (res.pagination && res.pagination.totalPages > 0 && currentPage > res.pagination.totalPages) {
+                    currentPage = res.pagination.totalPages;
+                    return loadRegister();
+                }
+
+                if (rows.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="${isAdmin ? 21 : 19}" class="text-center text-muted" style="padding: 24px;">No records match the selected search/filter criteria.</td></tr>`;
+                    if (window.renderPaginationControls) {
+                        renderPaginationControls('registerPagination', res.pagination, null, null);
+                    }
+                    updateSelectionCount();
+                    return;
+                }
+
+                tbody.innerHTML = rows.map(r => {
+                    const st = r['Current Status'] || '';
+                    const isComplete = st === 'PAYMENT_RECEIVED' || st === 'CLOSED';
+                    const isPending = st.includes('PENDING') || st.includes('PARTIAL');
+                    const rowClass = isComplete ? 'row-green' : (isPending ? 'row-yellow' : '');
+
+                    const checkCol = isAdmin ? `<td style="text-align:center;" onclick="event.stopPropagation()"><input type="checkbox" class="patient-checkbox" value="${r.admission_id}" onchange="updateSelectionCount()"></td>` : '';
+                    const actionCol = isAdmin ? `<td style="text-align:center;" onclick="event.stopPropagation()"><button class="btn btn-danger btn-sm" style="padding:2px 8px;" onclick="deleteSinglePatient('${r.admission_id}', '${escapeHtml(r['Patient Name'] || '')}')">🗑️</button></td>` : '';
+
+                    return `
+                        <tr class="${rowClass}" style="cursor:pointer;" onclick="location.href='patient-folder.html?id=${r.admission_id}'">
+                            ${checkCol}
+                            <td class="font-semibold text-primary">${escapeHtml(r['Patient Name'])}</td>
+                            <td class="font-mono">${escapeHtml(r['IPD Number'])}</td>
+                            <td class="font-mono text-muted">${escapeHtml(r['UHID'])}</td>
+                            <td class="font-mono">${escapeHtml(r['Claim Number'])}</td>
+                            <td>${escapeHtml(r['Insurance Company'])}</td>
+                            <td>${escapeHtml(r['TPA'] || '-')}</td>
+                            <td>${formatDate(r['Date of Admission'])}</td>
+                            <td>${formatDate(r['Date of Discharge'])}</td>
+                            <td>${escapeHtml(r['Treatment'])}</td>
+                            <td class="font-semibold">${formatINR(r['Total Bill'])}</td>
+                            <td class="text-success font-semibold">${formatINR(r['Approved Amount'])}</td>
+                            <td class="text-success font-semibold">${formatINR(r['Received Amount'])}</td>
+                            <td>${formatINR(r['TDS'])}</td>
+                            <td class="text-danger">${formatINR(r['Deduction'])}</td>
+                            <td class="font-mono text-sm">${escapeHtml(r['Transaction ID'])}</td>
+                            <td>${formatDate(r['Payment Date'])}</td>
+                            <td>${escapeHtml(r['Reconsideration'])}</td>
+                            <td class="text-muted text-sm">${escapeHtml(r['Remarks'])}</td>
+                            <td><span class="badge ${getStatusBadgeClass(st)}">${st}</span></td>
+                            ${actionCol}
+                        </tr>
+                    `;
+                }).join('');
+
+                const selectAll = document.getElementById('selectAllCheckbox');
+                if (selectAll) selectAll.checked = false;
+                updateSelectionCount();
+
+                if (window.renderPaginationControls && res.pagination) {
+                    renderPaginationControls('registerPagination', res.pagination, (newPage) => {
+                        currentPage = newPage;
+                        loadRegister();
+                    }, (newLimit) => {
+                        currentLimit = newLimit;
+                        currentPage = 1;
+                        loadRegister();
+                    });
+                }
+
+            } catch (err) {
+                console.error('Failed to load register:', err);
+                tbody.innerHTML = `<tr><td colspan="${isAdmin ? 21 : 19}" class="text-center text-danger" style="padding: 24px;">Error loading master register data: ${err.message}</td></tr>`;
+            }
+        }
+
+        function toggleSelectAll(masterCb) {
+            document.querySelectorAll('.patient-checkbox').forEach(cb => {
+                cb.checked = masterCb.checked;
+            });
+            updateSelectionCount();
+        }
+
+        function updateSelectionCount() {
+            const checked = document.querySelectorAll('.patient-checkbox:checked');
+            const count = checked.length;
+            const countEl = document.getElementById('selectedCount');
+            const batchBar = document.getElementById('adminBatchBar');
+
+            if (countEl) countEl.textContent = count;
+            if (batchBar) {
+                batchBar.style.display = count > 0 ? 'flex' : 'none';
+            }
+        }
+
+        async function deleteSinglePatient(admissionId, patientName) {
+            const confirmed = await showConfirm(`Are you sure you want to delete patient record for "${patientName}"? This action cannot be undone.`);
+            if (!confirmed) return;
+
+            try {
+                const res = await apiDelete(`/register/${admissionId}`);
+                showToast(res.message || 'Patient record deleted successfully.', 'success');
+                loadRegister();
+            } catch (err) {
+                showToast(err.message || 'Failed to delete patient record.', 'error');
+            }
+        }
+
+        async function deleteSelectedPatients() {
+            const checked = Array.from(document.querySelectorAll('.patient-checkbox:checked')).map(cb => cb.value);
+            if (checked.length === 0) return;
+
+            const confirmed = await showConfirm(`Are you sure you want to delete ${checked.length} selected patient record(s)? This action cannot be undone.`);
+            if (!confirmed) return;
+
+            try {
+                const res = await apiPost('/register/delete-bulk', { admission_ids: checked });
+                showToast(res.message || `Successfully deleted ${checked.length} patient records.`, 'success');
+                loadRegister();
+            } catch (err) {
+                showToast(err.message || 'Failed to delete selected patient records.', 'error');
+            }
+        }
+
+        function getStatusBadgeClass(status) {
+            if (!status) return 'badge-secondary';
+            if (status.includes('ACTIVE') || status.includes('GENERATED')) return 'badge-active';
+            if (status.includes('RECEIVED') || status.includes('RESOLVED') || status === 'CLOSED') return 'badge-success';
+            if (status.includes('PENDING') || status.includes('PARTIAL')) return 'badge-warning';
+            return 'badge-secondary';
+        }
+    </script>
+</body>
+</html>

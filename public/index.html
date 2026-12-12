@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - TPA Mitra</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+    <style>
+        .login-page { display: flex; height: 100vh; width: 100vw; }
+        .login-left { flex: 1; background-color: var(--primary); color: white; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px; text-align: center; }
+        .login-right { flex: 1; background-color: var(--surface); display: flex; align-items: center; justify-content: center; padding: 40px; }
+        .login-form-card { width: 100%; max-width: 400px; }
+        .logo-icon { max-height: 180px; width: auto; margin-bottom: 20px; }
+.login-left h1 { font-size: 2.5rem; font-weight: 700; margin-bottom: 10px; }
+        .login-left p { font-size: 1.25rem; opacity: 0.8; }
+        .version { margin-top: auto; opacity: 0.6; font-size: 0.875rem; }
+    </style>
+</head>
+<body>
+    <div class="login-page">
+        <div class="login-left">
+            <div style="margin-top: auto; text-align:center;">
+                <img src="/images/tpa-mitra-logo.png" alt="TPA Mitra" style="max-height:180px; width:auto;">
+                <div style="font-size:0.95rem; letter-spacing:4px; color:#fff; margin-top:10px; font-weight:600; opacity:0.9;">TPA &bull; HOSPITAL &bull; INSURANCE</div>
+            </div>
+            <div class="version">v2.0.1 Enterprise</div>
+        </div>
+        <div class="login-right">
+            <div class="login-form-card">
+                <h2 class="mb-4 text-xl font-bold">Sign In</h2>
+                <form id="loginForm">
+                    <div class="field">
+                        <label>Operator Code / Username</label>
+                        <input type="text" id="username" required>
+                    </div>
+                    <div class="field">
+                        <label>Password</label>
+                        <input type="password" id="password" required>
+                    </div>
+                    <div id="loginError" class="error-msg mb-4"></div>
+                    <button type="submit" class="btn btn-primary w-full text-lg mt-2">Sign In</button>
+                    <div class="mt-4 text-center" style="display:flex; justify-content:space-between; font-size:12px;">
+                        <a href="activation.html" style="color:var(--primary); text-decoration:none; font-weight:600;">License &amp; Onboarding</a>
+                        <a href="developer.html" class="text-muted" style="text-decoration:none;">Developer Console</a>
+                    </div>
+                    <div id="loginLicenseStatus" class="mt-3 text-center" style="font-size:12px; color:#475569;"></div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <script src="js/api.js"></script>
+    <script src="js/login.js"></script>
+</body>
+</html>

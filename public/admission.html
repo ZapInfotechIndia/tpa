@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>New Admission - TPA Mitra</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/admission.css">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-header"><div style="display:flex; flex-direction:column; align-items:center;"><img src="/images/tpa-mitra-logo.png" alt="TPA Mitra" class="logo" style="height:36px; width:auto;"><div style="font-size:0.55rem; letter-spacing:2px; opacity:0.7; color:#fff; margin-top:2px; font-weight:600;">TPA &bull; HOSPITAL &bull; INSURANCE</div></div></div>
+            <nav class="sidebar-nav"></nav>
+        </aside>
+
+        <main class="main-content">
+            <header class="header-bar">
+                <div class="header-title">New Admission</div>
+                <div class="header-user">
+                    <span id="header-user-name" class="font-semibold"></span>
+                    <button class="btn btn-ghost btn-sm" id="logout-btn">Logout</button>
+                </div>
+            </header>
+
+            <div class="content-area">
+                <div class="card">
+                    <div class="card-head">
+                        <h2>Request for Cashless Hospitalisation</h2>
+                    </div>
+                    <div class="card-body">
+                        <!-- Duplicate Warning Panel -->
+                        <div id="duplicateWarning" class="duplicate-warning">
+                            <strong>⚠️ Potential Duplicate Record Found!</strong> A patient with this UHID or IPD number already has an active admission record. <a href="#" style="color:var(--primary); font-weight: 600;">View Record</a>
+                        </div>
+                        
+                        <!-- Error Summary Panel -->
+                        <div id="errorSummary" class="error-summary">
+                            <h3>Please complete the following required information:</h3>
+                            <ul id="errorList"></ul>
+                        </div>
+
+                        <form id="cashlessHospitalisationForm">
+                            <!-- ADDED: Initial Selectors -->
+                            <div class="grid2 mb-4">
+                                <div class="field">
+                                    <label class="req">Select Insurance Company / TPA</label>
+                                    <select id="insurerSelect" class="searchable-select">
+                                          <option value="">-- Select Insurance/TPA --</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- ADDED: Patient Identification Section -->
+                            <div class="section-lbl">Patient Identification</div>
+                            <div class="grid4">
+                                <div class="field">
+                                    <label class="req">UHID</label>
+                                    <input type="text" id="patUhid" placeholder="Enter UHID" class="font-mono">
+                                </div>
+                                <div class="field">
+                                    <label class="req">IPD Number</label>
+                                    <input type="text" id="patIpdNumber" placeholder="Enter IPD" class="font-mono">
+                                </div>
+                                <div class="field">
+                                    <label class="req">Attendant Name</label>
+                                    <input type="text" id="patAttendantName" placeholder="Attendant Name">
+                                </div>
+                                <div class="field">
+                                    <label class="req">Attendant Contact</label>
+                                    <input type="text" id="patAttendantContact" placeholder="10-digit Mobile" maxlength="10" pattern="[0-9]{10}" inputmode="numeric">
+                                </div>
+                            </div>
+
+                            <!-- USER PROVIDED HTML EXACTLY BELOW -->
+                            <div class="section-lbl">Hospital Details</div>
+                            <div class="grid3">
+                                <div class="field">
+                                <label class="req">Name of the Hospital</label>
+                                <input type="text" id="hospName" placeholder="Enter hospital name">
+                                </div>
+                                <div class="field">
+                                <label>Hospital Location</label>
+                                <input type="text" id="hospLocation" placeholder="Enter location">
+                                </div>
+                                <div class="field">
+                                <label>Hospital ID</label>
+                                <input type="text" id="hospId" placeholder="Enter ID">
+                                </div>
+                                <div class="field">
+                                <label>Hospital Phone No.</label>
+                                <input type="text" id="hospPhone" placeholder="Phone number">
+                                </div>
+                                <div class="field">
+                                <label>Hospital Fax No.</label>
+                                <input type="text" id="hospFax" placeholder="Fax number">
+                                </div>
+                            </div>
+
+                            <div class="section-lbl">Patient Details</div>
+                            <div class="grid3">
+                                <div class="field">
+                                <label class="req">First Name</label>
+                                <input type="text" id="patFirstName" placeholder="First Name" pattern="[a-zA-Z\s]*">
+                                </div>
+                                <div class="field">
+                                <label>Middle Name</label>
+                                <input type="text" id="patMiddleName" placeholder="Middle Name" pattern="[a-zA-Z\s]*">
+                                </div>
+                                <div class="field">
+                                <label>Surname / Last Name</label>
+                                <input type="text" id="patLastName" placeholder="Surname" pattern="[a-zA-Z\s]*">
+                                </div>
+                                <div class="field">
+                                <label class="req">Gender</label>
+                                <select id="patGender">
+                                    <option value="">Select</option>
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                                </div>
+                                <div class="field">
+                                <label class="req">Date of Birth</label>
+                                <input type="date" id="patDob">
+                                </div>
+                                <div class="field">
+                                <label class="req">Age</label>
+                                <div class="dt-row">
+                                    <input type="number" id="patAgeYears" placeholder="Years">
+                                    <input type="number" id="patAgeMonths" placeholder="Months">
+                                </div>
+                                </div>
+                                <div class="field">
+                                <label class="req">Contact Number</label>
+                                <input type="text" id="patContact" placeholder="10-digit Mobile" maxlength="10" pattern="[0-9]{10}" inputmode="numeric">
+                                </div>
+                                <div class="field">
+                                <label class="req">Insured Card ID Number</label>
+                                <input type="text" id="patInsuredId" placeholder="Card ID">
+                                </div>
+                                <div class="field">
+                                <label class="req">Policy Number / Corporate Name</label>
+                                <input type="text" id="patPolicyNo" placeholder="Policy / Corporate">
+                                </div>
+                                <div class="field">
+                                <label>Employee ID</label>
+                                <input type="text" id="patEmpId" placeholder="Employee ID">
+                                </div>
+                                <div class="field">
+                                <label>Occupation</label>
+                                <input type="text" id="patOccupation" placeholder="e.g. Service / Business / Housewife / Student / Retired">
+                                </div>
+                                <div class="field" style="grid-column: span 2;">
+                                <label>Patient Address</label>
+                                <input type="text" id="patAddress" placeholder="Full residential address with city &amp; pin code">
+                                </div>
+                            </div>
+
+                            <div class="grid2">
+                                <div class="field">
+                                <label>Other Mediclaim / Health Insurance?</label>
+                                <select id="patOtherIns">
+                                    <option value="No">No</option>
+                                    <option value="Yes">Yes</option>
+                                </select>
+                                </div>
+                                <div class="field">
+                                <label>If Yes, Company Name &amp; Details</label>
+                                <input type="text" id="patOtherInsDetails" placeholder="Company details">
+                                </div>
+                                <div class="field">
+                                <label>Do you have a family physician?</label>
+                                <select id="patFamPhysician">
+                                    <option value="No">No</option>
+                                    <option value="Yes">Yes</option>
+                                </select>
+                                </div>
+                                <div class="field">
+                                <label>Name of Family Physician &amp; Contact</label>
+                                <input type="text" id="patFamPhysicianDetails" placeholder="Physician Name &amp; No.">
+                                </div>
+                            </div>
+
+                            <div class="section-lbl">Treating Doctor Details</div>
+                            <div class="grid2">
+                                <div class="field">
+                                <label class="req">Name of the Treating Doctor</label>
+                                <select id="docSelect">
+                                    <option value="">-- Select Doctor --</option>
+                                    <option value="DR1">Dr. S. K. Gupta</option>
+                                    <option value="DR2">Dr. R. K. Sharma</option>
+                                </select>
+                                <input type="hidden" id="docName">
+                                </div>
+                                <div class="field">
+                                <label>Contact Number</label>
+                                <input type="text" id="docContact" placeholder="Doctor's Contact" readonly>
+                                </div>
+                                <div class="field">
+                                <label>Qualification</label>
+                                <input type="text" id="docQual" placeholder="Qualification" readonly>
+                                </div>
+                                <div class="field">
+                                <label class="req">Registration No. with State Code</label>
+                                <input type="text" id="docRegNo" placeholder="Registration No." readonly>
+                                </div>
+                            </div>
+
+                            <div class="section-lbl">Clinical Details</div>
+                            <div class="grid2">
+                                <div class="field">
+                                <label class="req">Name of Illness / Disease</label>
+                                <input type="text" id="clinIllness" placeholder="Illness with presenting complaints">
+                                </div>
+                                <div class="field">
+                                <label class="req">Provisional Diagnosis</label>
+                                <div id="diagnosisContainer" style="display: flex; flex-direction: column; gap: 8px;">
+                                    <div style="display: flex; gap: 8px;">
+                                        <input type="text" id="clinDiagnosis" class="diagnosis-input" placeholder="Diagnosis" style="flex: 1;">
+                                        <button type="button" id="btnAddDiagnosis" class="btn btn-sm btn-secondary" style="white-space: nowrap;">+ Add More</button>
+                                    </div>
+                                </div>
+                                </div>
+                                <div class="field">
+                                <label class="req">Duration of Present Ailment (Days)</label>
+                                <input type="number" id="clinDuration" placeholder="Days">
+                                </div>
+                                <div class="field">
+                                <label>Date of First Consultation</label>
+                                <input type="date" id="clinFirstConsult">
+                                </div>
+                                <div class="field">
+                                <label>Past History of Present Ailment</label>
+                                <input type="text" id="clinPastHistory" placeholder="Past history details">
+                                </div>
+                                <div class="field">
+                                <label>ICD 10 Code</label>
+                                <div id="icdCodeContainer" style="display: flex; flex-direction: column; gap: 8px;">
+        <div style="display:flex; gap: 8px;">
+            <input type="text" id="clinIcdCode" class="icd-input" placeholder="ICD 10 Code" list="icd10List" style="flex:1;">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnAddIcdCode" style="white-space: nowrap; padding: 0 12px; height: 36px;">+ Add More</button>
+        </div>
+    </div>
+                                <datalist id="icd10List">
+                                    <option value="A09">A09 - Infectious gastroenteritis and colitis</option>
+                                    <option value="E11">E11 - Type 2 diabetes mellitus</option>
+                                    <option value="I10">I10 - Essential (primary) hypertension</option>
+                                    <option value="I20">I20 - Angina pectoris</option>
+                                    <option value="I21">I21 - Acute myocardial infarction</option>
+                                    <option value="I25">I25 - Chronic ischaemic heart disease</option>
+                                    <option value="I50">I50 - Heart failure</option>
+                                    <option value="J18">J18 - Pneumonia</option>
+                                    <option value="J44">J44 - Chronic obstructive pulmonary disease (COPD)</option>
+                                    <option value="J45">J45 - Asthma</option>
+                                    <option value="K29">K29 - Gastritis and duodenitis</option>
+                                    <option value="K35">K35 - Acute appendicitis</option>
+                                    <option value="K40">K40 - Inguinal hernia</option>
+                                    <option value="K80">K80 - Cholelithiasis / Gallstones</option>
+                                    <option value="M17">M17 - Osteoarthritis of knee</option>
+                                    <option value="N17">N17 - Acute kidney failure</option>
+                                    <option value="N20">N20 - Calculus of kidney and ureter</option>
+                                    <option value="O80">O80 - Single spontaneous delivery (Maternity)</option>
+                                    <option value="O82">O82 - Caesarean section delivery</option>
+                                    <option value="S06">S06 - Intracranial injury / Head injury</option>
+                                    <option value="S72">S72 - Fracture of femur</option>
+                                    <option value="T14">T14 - Injury of unspecified body region (RTA)</option>
+                                </datalist>
+                                </div>
+                                <div class="field">
+                                <label class="req">Proposed Line of Treatment</label>
+                                <select id="clinTreatmentLine">
+                                    <option value="">Select Treatment</option>
+                                    <option value="Medical Management">Medical Management</option>
+                                    <option value="Surgical Management">Surgical Management</option>
+                                    <option value="Intensive Care">Intensive Care</option>
+                                    <option value="Investigation">Investigation</option>
+                                    <option value="Non allopathic treatment">Non allopathic treatment</option>
+                                    <option value="Naturopathy">Naturopathy</option>
+                                    <option value="AYUSH">AYUSH</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                                </div>
+                                <div class="field" id="wrap_clinInvestDetails" style="display:none;">
+                                <label>If Investigation/Medical Mgt, provide details</label>
+                                <div style="display:flex; gap: 8px;"><input type="text" id="clinInvestDetails" placeholder="Details" style="flex:1;"><button type="button" class="btn btn-secondary btn-sm" onclick="addMoreDetails('clinInvestDetails')" style="white-space: nowrap; padding: 0 12px; height: 36px;">+ Add More</button></div>
+                                </div>
+                                <div class="field" id="wrap_clinDrugRoute" style="display:none;">
+                                <label>Route of Drug Administration</label>
+                                <input type="text" id="clinDrugRoute" placeholder="Route">
+                                </div>
+                                <div class="field" id="wrap_clinSurgeryDetails" style="display:none;">
+                                <label class="req">If Surgical, Name of Surgery &amp; ICD 10 PCS Code</label>
+                                <div id="surgeryContainer" style="display: flex; flex-direction: column; gap: 8px;">
+        <div style="display:flex; gap: 8px;">
+            <input type="text" id="clinSurgeryDetails" class="surgery-input" placeholder="Surgery name and Code" list="icd10PcsList" style="flex:1;">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnAddSurgery" style="white-space: nowrap; padding: 0 12px; height: 36px;">+ Add More</button>
+        </div>
+    </div>
+                                </div>
+                                <div class="field" id="wrap_clinOtherTreatments" style="display:none;">
+                                <label>If Other Treatments, provide details</label>
+                                <div id="otherTreatmentsContainer" style="display: flex; flex-direction: column; gap: 8px;">
+        <div style="display:flex; gap: 8px;">
+            <input type="text" id="clinOtherTreatments" class="other-treatments-input" placeholder="Other details" style="flex:1;">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnAddOtherTreatments" style="white-space: nowrap; padding: 0 12px; height: 36px;">+ Add More</button>
+        </div>
+    </div>
+                                </div>
+                            </div>
+
+                            <div class="section-lbl">Injury / Accident / Maternity Details</div>
+                            <div class="grid2">
+                                <div class="field">
+                                <label>How did injury occur?</label>
+                                <input type="text" id="injOccur" placeholder="Injury details">
+                                </div>
+                                <div class="field">
+                                <label>In case of accident, is it RTA?</label>
+                                <select id="injRta">
+                                    <option value="">Select</option>
+                                    <option value="Yes">Yes</option>
+                                    <option value="No">No</option>
+                                </select>
+                                </div>
+                                <div class="field">
+                                <label>Date of Injury</label>
+                                <input type="date" id="injDate">
+                                </div>
+                                <div class="field">
+                                <label>Reported to Police?</label>
+                                <div class="dt-row">
+                                    <select id="injPolice">
+                                    <option value="">Select</option>
+                                    <option value="Yes">Yes</option>
+                                    <option value="No">No</option>
+                                    </select>
+                                    <input type="text" id="injFirNo" placeholder="FIR No.">
+                                </div>
+                                </div>
+                                <div class="field">
+                                <label>Injury/Disease due to substance abuse/alcohol?</label>
+                                <select id="injAbuse">
+                                    <option value="">Select</option>
+                                    <option value="Yes">Yes</option>
+                                    <option value="No">No</option>
+                                </select>
+                                </div>
+                                <div class="field">
+                                <label>Test conducted to establish this? (Attach reports)</label>
+                                <select id="injTest">
+                                    <option value="">Select</option>
+                                    <option value="Yes">Yes</option>
+                                    <option value="No">No</option>
+                                </select>
+                                </div>
+                                <div class="field">
+                                <label>Maternity Case?</label>
+                                <select id="matIsMaternity">
+                                    <option value="No">No</option>
+                                    <option value="Yes">Yes</option>
+                                </select>
+                                </div>
+                                <div class="field" id="wrap_matGpla" style="display:none;">
+                                <label>In case of Maternity (G, P, L, A)</label>
+                                <div class="dt-row">
+                                    <input type="text" id="matG" placeholder="G" maxlength="4">
+                                    <input type="text" id="matP" placeholder="P" maxlength="4">
+                                    <input type="text" id="matL" placeholder="L" maxlength="4">
+                                    <input type="text" id="matA" placeholder="A" maxlength="4">
+                                </div>
+                                </div>
+                                <div class="field" id="wrap_matEdd" style="display:none;">
+                                <label>Date of Delivery</label>
+                                <input type="date" id="matEdd">
+                                </div>
+                            </div>
+
+                            <div class="section-lbl">Admission Details</div>
+                            <div class="grid3">
+                                <div class="field">
+                                <label class="req">Date of Admission</label>
+                                <input type="date" id="admDate">
+                                </div>
+                                <div class="field">
+                                <label class="req">Time of Admission</label>
+                                <input type="time" id="admTime">
+                                </div>
+                                <div class="field">
+                                <label class="req">Admission Type</label>
+                                <select id="admType">
+                                    <option value="">Select</option>
+                                    <option value="Emergency">Emergency</option>
+                                    <option value="Planned">Planned</option>
+                                </select>
+                                </div>
+                                <div class="field">
+                                <label class="req">Expected No. of Days Stay</label>
+                                <input type="number" id="admDays" placeholder="Days">
+                                </div>
+                                <div class="field">
+                                <label class="req">Room Type</label>
+                                <select id="admRoomType">
+                                    <option value="">Select Room Type</option>
+                                    <option value="General Ward">General Ward</option>
+                                    <option value="Semi-Private">Semi-Private</option>
+                                    <option value="Private">Private</option>
+                                    <option value="Deluxe">Deluxe</option>
+                                    <option value="Super Deluxe">Super Deluxe</option>
+                                    <option value="Suite">Suite</option>
+                                    <option value="HDU">HDU</option>
+                                    <option value="HDDU">HDDU</option>
+                                    <option value="ICU">ICU</option>
+                                    <option value="ICCU">ICCU</option>
+                                    <option value="NICU / PICU">NICU / PICU</option>
+                                    <option value="Day Care">Day Care</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                                </div>
+                            </div>
+
+                            <div class="section-lbl flex-between" style="align-items: center;">
+                                <span>Expected Costs (Rs.)</span>
+                                <div class="flex gap-2">
+                                    <button type="button" class="btn btn-sm btn-secondary" id="btnEstimate" onclick="calculateTotalCost()">📊 Estimate</button>
+                                    <button type="button" class="btn btn-sm btn-primary" id="btnTariff" onclick="openTariffModal()">📋 Tariff</button>
+                                </div>
+                            </div>
+                            <div class="grid3">
+                                <div class="field">
+                                <label>Room Rent + Nursing + Diet</label>
+                                <input type="number" id="costRoom" class="cost-input" placeholder="Rs.">
+                                </div>
+                                <div class="field">
+                                <label>Investigation + Diagnostics</label>
+                                <input type="number" id="costInvest" class="cost-input" placeholder="Rs.">
+                                </div>
+                                <div class="field">
+                                <label>ICU Charges</label>
+                                <input type="number" id="costIcu" class="cost-input" placeholder="Rs.">
+                                </div>
+                                <div class="field">
+                                <label>OT Charges</label>
+                                <input type="number" id="costOt" class="cost-input" placeholder="Rs.">
+                                </div>
+                                <div class="field">
+                                <label>Professional Fees (Surgeon, etc.)</label>
+                                <input type="number" id="costProf" class="cost-input" placeholder="Rs.">
+                                </div>
+                                <div class="field">
+                                <label>Medicines + Consumables + Implants</label>
+                                <input type="number" id="costMeds" class="cost-input" placeholder="Rs.">
+                                </div>
+                                <div class="field">
+                                <label>Other Hospital Expenses</label>
+                                <input type="number" id="costOther" class="cost-input" placeholder="Rs.">
+                                </div>
+                                <div class="field">
+                                <label>All Inclusive Package Charges</label>
+                                <input type="number" id="costPackage" class="cost-input" placeholder="Rs.">
+                                </div>
+                                <div class="field">
+                                <label class="req">Sum Total Expected Cost</label>
+                                <input type="number" id="costTotal" class="cost-total" placeholder="Rs." readonly>
+                                </div>
+                            </div>
+
+                            <div class="section-lbl">Mandatory: Past History of Chronic Illness (Since Month/Year)</div>
+                            <div class="field mb-3" style="max-width: 320px;">
+                                <label class="req">Any Past History of Chronic Illness?</label>
+                                <select id="histHasChronic">
+                                    <option value="No">No</option>
+                                    <option value="Yes">Yes</option>
+                                </select>
+                            </div>
+                            <div class="grid3" id="chronicHistoryFields">
+                                <div class="field">
+                                <label>Diabetes</label>
+                                <input type="month" id="histDiabetes">
+                                </div>
+                                <div class="field">
+                                <label>Heart Disease</label>
+                                <input type="month" id="histHeart">
+                                </div>
+                                <div class="field">
+                                <label>Hypertension</label>
+                                <input type="month" id="histHyperT">
+                                </div>
+                                <div class="field">
+                                <label>Hyperlipidemias</label>
+                                <input type="month" id="histHyperL">
+                                </div>
+                                <div class="field">
+                                <label>Osteoarthritis</label>
+                                <input type="month" id="histOsteo">
+                                </div>
+                                <div class="field">
+                                <label>Asthma / COPD / Bronchitis</label>
+                                <input type="month" id="histAsthma">
+                                </div>
+                                <div class="field">
+                                <label>Cancer</label>
+                                <input type="month" id="histCancer">
+                                </div>
+                                <div class="field">
+                                <label>Alcohol or Drug Abuse</label>
+                                <input type="month" id="histAbuse">
+                                </div>
+                                <div class="field">
+                                <label>HIV or STD / Related Ailments</label>
+                                <input type="month" id="histHiv">
+                                </div>
+                                <div class="field" style="grid-column: span 3;">
+                                <label>Any other Ailment (Give details &amp; duration)</label>
+                                <input type="text" id="histOther" placeholder="Details and Since Month/Year">
+                                </div>
+                            </div>
+                            
+                            <div class="flex-between" style="margin-top: 20px; border-top: 1px solid var(--line); padding-top: 16px;">
+                                <div class="note">By submitting, you agree to the declaration clauses as per TPA/Insurer policies.</div>
+                                <button type="button" class="btn btn-primary" id="generateRequestBtn" onclick="validateAndSubmit()">Generate Request</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    <!-- Tariff Viewer Modal -->
+    <div class="modal-overlay" id="tariffViewerModal" style="z-index: 1050;">
+        <div class="modal-dialog" style="max-width: 920px; width: 95%;">
+            <div class="modal-header">
+                <div>
+                    <h3 id="tariffModalTitle">Agreed Tariff Master</h3>
+                    <div class="text-xs text-muted" id="tariffModalSubtitle">Viewing agreed packages and procedure rates</div>
+                </div>
+                <button class="close-btn" onclick="closeTariffModal()">×</button>
+            </div>
+            <div class="modal-body" id="tariffModalBody" style="padding: 16px; min-height: 300px;">
+                <!-- Dynamically populated tariff list or inline preview -->
+            </div>
+            <div class="modal-footer flex-between">
+                <span id="tariffModalFooterInfo" class="text-xs text-muted"></span>
+                <button class="btn btn-secondary" onclick="closeTariffModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Preauth Success & Print Modal -->
+    <div class="modal-overlay" id="preauthSuccessModal" style="z-index: 1100;">
+        <div class="modal-dialog" style="max-width: 900px; width: 95%;">
+            <div class="modal-header">
+                <div>
+                    <h3 class="text-success">✅ Pre-Authorization Request Generated</h3>
+                    <div class="text-xs text-muted">Preauth request generated successfully and saved in the patient folder.</div>
+                </div>
+                <button class="close-btn" onclick="closePreauthModal()">×</button>
+            </div>
+            <div class="modal-body" style="padding: 20px;">
+                <div class="alert alert-success mb-3 flex-between" style="align-items: center; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 6px; padding: 12px 16px;">
+                    <div>
+                        <div class="font-semibold text-base text-primary" id="psModalPatName">Patient Pre-Auth Form Ready</div>
+                        <div class="text-xs text-muted mt-1" id="psModalInfo">Saved to Patient Folder &gt; PreAuthorization</div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="button" class="btn btn-secondary btn-sm" id="btnPsOpenPdf" onclick="openPreauthPdfInNewTab()">📄 Open / Download PDF</button>
+                        <button type="button" class="btn btn-secondary btn-sm" id="btnPsPrint" onclick="printPreauthPDF()">🖨️ Print Form</button>
+                        <button type="button" class="btn btn-primary btn-sm" id="btnPsOpenFolder" onclick="goToPatientFolder()">📁 Go to Patient Folder</button>
+                    </div>
+                </div>
+                <div id="psPdfPreviewContainer" style="border: 1px solid var(--line); border-radius: 6px; overflow: hidden; height: 500px; background: #525659;">
+                    <iframe id="psPdfIframe" style="width: 100%; height: 100%; border: none;" src="about:blank"></iframe>
+                </div>
+            </div>
+            <div class="modal-footer flex-between">
+                <span class="text-xs text-muted">Form auto-filled with 12pt Bold patient data.</span>
+                <div class="flex gap-2">
+                    <button class="btn btn-secondary" onclick="closePreauthModal()">Close</button>
+                    <button class="btn btn-primary" onclick="goToPatientFolder()">Open Patient Folder ➔</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/icd_codes.js"></script>
+    <script src="js/admission.js?v=1792829000000"></script>
+
+    <!-- AI Auto-Fill Modal for New Admissions -->
+    <div class="modal-overlay" id="newAdmissionChoiceModal">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3>Select Data Entry Mode</h3>
+                <button class="close-btn" id="closeAdmissionChoiceModal">&times;</button>
+            </div>
+            <div class="modal-body" style="text-align: center;">
+                <p>Do you want to use the Universal AI Scanner to auto-fill the form, or enter details manually?</p>
+                <div style="display: flex; gap: 15px; justify-content: center; margin-top: 20px;">
+                    <button class="btn btn-primary" id="btnAutoFillChoice" style="flex: 1; padding: 15px;">
+                        <span style="font-size: 20px; display: block; margin-bottom: 5px;">&#129302;</span> Auto Fill (AI Scanner)
+                    </button>
+                    <button class="btn btn-secondary" id="btnManualChoice" style="flex: 1; padding: 15px;">
+                        <span style="font-size: 20px; display: block; margin-bottom: 5px;">&#128394;</span> Manual Entry
+                    </button>
+                </div>
+                
+                <!-- Auto-Fill Folder Selector (Initially hidden) -->
+                </div>
+        </div>
+    </div>
+
+</body>
+</html>

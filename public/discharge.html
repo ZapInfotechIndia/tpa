@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Discharge - TPA Mitra</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar"><div class="sidebar-header"><div style="display:flex; flex-direction:column; align-items:center;"><img src="/images/tpa-mitra-logo.png" alt="TPA Mitra" class="logo" style="height:36px; width:auto;"><div style="font-size:0.55rem; letter-spacing:2px; opacity:0.7; color:#fff; margin-top:2px; font-weight:600;">TPA &bull; HOSPITAL &bull; INSURANCE</div></div></div><nav class="sidebar-nav"></nav></aside>
+        <main class="main-content">
+            <header class="header-bar">
+                <div class="header-title">Discharge Management — Pending Cases</div>
+                <div class="header-user"><span id="header-user-name" class="font-semibold"></span><button class="btn btn-ghost btn-sm" id="logout-btn">Logout</button></div>
+            </header>
+            <div class="content-area">
+                <div class="card">
+                    <div class="card-head flex-between">
+                        <h2>Patients Awaiting Discharge Processing</h2>
+                        <button class="btn btn-secondary btn-sm" onclick="loadDischargePending()">🔄 Refresh</button>
+                    </div>
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>IPD Number</th>
+                                    <th>UHID</th>
+                                    <th>Patient Name</th>
+                                    <th>Insurance / TPA</th>
+                                    <th>Admission Date</th>
+                                    <th>Expected Stay</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dischargeTbody">
+                                <tr><td colspan="8" class="text-center text-muted" style="padding: 24px;">Loading pending discharge cases...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="dischargePagination"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Process Discharge Modal -->
+    <div class="modal-overlay" id="dischargeModal">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3>Process Patient Discharge</h3>
+                <button class="close-btn" onclick="closeDischargeModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-4 text-sm bg-info" style="background:#eff6ff; padding: 12px; border: 1px solid #bfdbfe; border-radius: 6px; color: #1e40af;">
+                    <strong>Patient:</strong> <span id="modalDisPatientName">-</span> | <strong>IPD:</strong> <span id="modalDisIpd" class="font-mono">-</span>
+                </div>
+                <div class="field">
+                    <label class="req">Actual Admission Date</label>
+                    <input type="date" id="actualAdmDate">
+                </div>
+                <div class="field">
+                    <label class="req">Discharge Date</label>
+                    <input type="date" id="disDate">
+                </div>
+                <div class="field">
+                    <label class="req">Final Bill Number</label>
+                    <input type="text" id="disBillNo" placeholder="e.g. BILL-2023-8901">
+                </div>
+                <div class="field">
+                    <label class="req">Final Bill Amount (INR)</label>
+                    <input type="number" id="disBillAmt" placeholder="0.00">
+                </div>
+                <div class="field">
+                    <label>Remarks / Notes</label>
+                    <textarea id="disRemarks" rows="3" placeholder="Optional discharge remarks"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeDischargeModal()">Cancel</button>
+                <button class="btn btn-primary" id="btnConfirmDischarge">Confirm Discharge &amp; Move to Settlement</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/workflow.js"></script>
+    <script>
+        let selectedAdmissionId = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadDischargePending();
+
+                document.getElementById('btnConfirmDischarge').addEventListener('click', async () => {
+                const actualAdmDate = document.getElementById('actualAdmDate').value;
+                const date = document.getElementById('disDate').value;
+                const billNo = document.getElementById('disBillNo').value.trim();
+                const amt = parseFloat(document.getElementById('disBillAmt').value);
+                const remarks = document.getElementById('disRemarks').value.trim();
+
+                if (!date || !billNo || isNaN(amt) || amt < 0 || !actualAdmDate) {
+                    showToast('Please provide a valid Actual Admission Date, Discharge Date, Bill Number, and Amount.', 'warning');
+                    return;
+                }
+
+                const normAdmDate = parseAndNormalizeDate(actualAdmDate) || actualAdmDate;
+                const normDisDate = parseAndNormalizeDate(date) || date;
+
+                if (normDisDate < normAdmDate) {
+                    showToast('Discharge Date cannot be before the Actual Admission Date.', 'warning');
+                    return;
+                }
+
+                const btn = document.getElementById('btnConfirmDischarge');
+                btn.disabled = true;
+                btn.textContent = 'Processing...';
+
+                try {
+                    await apiPost(`/discharge/${selectedAdmissionId}`, {
+                        actual_admission_date: normAdmDate,
+                        discharge_date: normDisDate,
+                        bill_number: billNo,
+                        final_bill_amount: amt,
+                        remarks
+                    });
+                    showToast('✅ Discharge processed! Case moved to Settlement Pending.', 'success');
+
+                    const urlParams = new URLSearchParams(window.location.search);
+                    window.history.replaceState({}, document.title, window.location.pathname);
+                    const returnTo = urlParams.get('returnTo');
+                    if (returnTo) {
+                        window.location.href = returnTo;
+                        return;
+                    }
+
+                    closeDischargeModal();
+                    await loadDischargePending();
+                    if (typeof loadPendingBadges === 'function') loadPendingBadges();
+                } catch (err) {
+                    // Check if backend blocked due to workflow sequence
+                    if (err && err.payload && err.payload.workflowBlocked && typeof WorkflowGuard !== 'undefined') {
+                        closeDischargeModal();
+                        WorkflowGuard.checkFromApiError(err.payload, selectedAdmissionId);
+                    } else {
+                        showToast('Failed to process discharge: ' + err.message, 'error');
+                    }
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Confirm Discharge & Move to Settlement';
+                }
+            });
+        });
+
+        
+        let allItems = [];
+        let currentPage = 1;
+        let itemsPerPage = 10;
+
+        async function loadDischargePending() {
+            const tbody = document.getElementById('dischargeTbody');
+            try {
+                const res = await apiGet('/discharge/pending');
+                allItems = (res && res.data) ? res.data : [];
+                currentPage = 1;
+                renderDischargeTable();
+
+                // If redirected from Patient Folder NEXT button with openId
+                const urlParams = new URLSearchParams(window.location.search);
+                const openId = urlParams.get('openId');
+                if (openId) {
+                    const target = allItems.find(a => a.admission_id === openId);
+                    if (target) {
+                        openDischargeModal(target.admission_id, `${target.first_name} ${target.last_name || ''}`.trim(), target.ipd_number, target.admission_date);
+                    } else {
+                        // In case it was already loaded or fetch individual record
+                        apiGet(`/discharge/${openId}`).then(dRes => {
+                            if (dRes && dRes.data) {
+                                const d = dRes.data;
+                                openDischargeModal(openId, `${d.first_name} ${d.last_name || ''}`.trim(), d.ipd_number, d.admission_date);
+                            } else {
+                                apiGet(`/admissions/${openId}`).then(aRes => {
+                                    if (aRes && aRes.data) {
+                                        const a = aRes.data;
+                                        openDischargeModal(openId, `${a.patient.first_name} ${a.patient.last_name || ''}`.trim(), a.ipd_number, a.admission_date);
+                                    }
+                                }).catch(()=>{});
+                            }
+                        }).catch(() => {});
+                    }
+                }
+            } catch (err) {
+                console.error('Failed to load list:', err);
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center text-danger" style="padding: 24px;">Error loading data.</td></tr>';
+            }
+        }
+
+        function renderDischargeTable() {
+            const tbody = document.getElementById('dischargeTbody');
+            const total = allItems.length;
+
+            if (total === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted" style="padding: 24px;">No patients currently awaiting discharge.</td></tr>';
+                if (window.renderPaginationControls) {
+                    window.renderPaginationControls('dischargePagination', { total: 0, page: 1, limit: itemsPerPage, totalPages: 1, showingStart: 0, showingEnd: 0 }, null, null);
+                }
+                return;
+            }
+
+            const totalPages = Math.ceil(total / itemsPerPage);
+            if (currentPage > totalPages) currentPage = totalPages;
+            if (currentPage < 1) currentPage = 1;
+
+            const startIndex = (currentPage - 1) * itemsPerPage;
+            const endIndex = Math.min(startIndex + itemsPerPage, total);
+            const pageItems = allItems.slice(startIndex, endIndex);
+
+            tbody.innerHTML = pageItems.map(adm => getRowHtml(adm)).join('');
+
+            if (window.renderPaginationControls) {
+                window.renderPaginationControls('dischargePagination', { 
+                    total, 
+                    page: currentPage, 
+                    limit: itemsPerPage, 
+                    totalPages, 
+                    showingStart: startIndex + 1, 
+                    showingEnd: endIndex 
+                }, (newPage) => {
+                    currentPage = newPage;
+                    renderDischargeTable();
+                }, (newLimit) => {
+                    itemsPerPage = newLimit;
+                    currentPage = 1;
+                    renderDischargeTable();
+                });
+            }
+        }
+
+        function getRowHtml(adm) {
+            return `
+                    <tr>
+                        <td class="font-mono font-semibold" style="${adm.ipd_number && String(adm.ipd_number).startsWith('TEM.IPD') ? 'color: #ef4444;' : ''}">${adm.ipd_number || '-'} ${adm.ipd_number && String(adm.ipd_number).startsWith('TEM.IPD') ? `<button title="Update Permanent IPD" style="background:none; border:none; cursor:pointer; font-size:14px; margin-left:5px; padding: 2px;" onclick="event.stopPropagation(); window.openUpdateIpdModal('${adm.admission_id}', '${adm.ipd_number}')">&#9998;</button>` : ''}</td>
+                        <td class="font-mono text-muted">${adm.uhid}</td>
+                        <td><a href="patient-folder.html?id=${adm.admission_id}" class="font-semibold text-primary" style="text-decoration:none;">${adm.first_name} ${adm.last_name || ''}</a></td>
+                        <td>${adm.insurer_name || '-'}</td>
+                        <td>${formatDate(adm.admission_date)}</td>
+                        <td>${adm.expected_days || 1} Days</td>
+                        <td><span class="badge badge-warning">${adm.current_status}</span></td>
+                        <td>
+                            <button class="btn btn-sm btn-primary" onclick="initiateDischargeWorkflow('${adm.admission_id}', '${adm.first_name} ${adm.last_name || ''}', '${adm.ipd_number}', '${adm.admission_date}')">Process Discharge</button>
+                        </td>
+                    </tr>
+                `;
+        }
+        
+        window.getRowHtml = getRowHtml;
+        window.loadDischargePending = loadDischargePending;
+        window.renderDischargeTable = renderDischargeTable;
+
+        async function initiateDischargeWorkflow(admId, patName, ipd, admDate) {
+            const answer = await showQuestionConfirm('Have you uploaded the needful papers?', {
+                title: 'Discharge Confirmation',
+                yesLabel: 'YES',
+                noLabel: 'NO'
+            });
+            if (answer === 'YES') {
+                openDischargeModal(admId, patName, ipd, admDate);
+            } else if (answer === 'NO') {
+                window.location.href = `patient-folder.html?id=${encodeURIComponent(admId)}&action=discharge`;
+            }
+        }
+        window.initiateDischargeWorkflow = initiateDischargeWorkflow;
+    
+        async function openDischargeModal(admId, patName, ipd, admDate) {
+            if (typeof WorkflowGuard !== 'undefined') {
+                const canProceed = await WorkflowGuard.check(admId, 3);
+                if (!canProceed) return; 
+            }
+            selectedAdmissionId = admId;
+            document.getElementById('modalDisPatientName').textContent = patName;
+            document.getElementById('modalDisIpd').textContent = ipd;
+            document.getElementById('actualAdmDate').value = admDate ? formatDate(admDate) : '';
+            document.getElementById('disDate').value = formatDate(new Date().toISOString().split('T')[0]);
+            
+            document.getElementById('actualAdmDate').addEventListener('change', (e) => {
+                const normVal = parseAndNormalizeDate(e.target.value);
+                if (normVal) document.getElementById('disDate').min = normVal;
+            });
+            const normMin = parseAndNormalizeDate(admDate);
+            if (normMin) document.getElementById('disDate').min = normMin;
+
+            document.getElementById('disBillNo').value = '';
+            document.getElementById('disBillAmt').value = '';
+            document.getElementById('disRemarks').value = '';
+            document.getElementById('dischargeModal').classList.add('active');
+        }
+
+        function closeDischargeModal() {
+            document.getElementById('dischargeModal').classList.remove('active');
+        }
+
+        window.openDischargeModal = openDischargeModal;
+        window.closeDischargeModal = closeDischargeModal;
+    </script>
+</body>
+</html>
+
+
+
+
+

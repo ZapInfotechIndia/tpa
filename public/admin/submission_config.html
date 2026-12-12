@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Submission Configuration - Admin - TPA Mitra</title>
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/components.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div style="display:flex; flex-direction:column; align-items:center;"><img src="/images/tpa-mitra-logo.png" alt="TPA Mitra" class="logo" style="height:36px; width:auto;"><div style="font-size:0.55rem; letter-spacing:2px; opacity:0.7; color:#fff; margin-top:2px; font-weight:600;">TPA &bull; HOSPITAL &bull; INSURANCE</div></div>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="index.html" class="nav-item">Dashboard</a>
+                <a href="hospital.html" class="nav-item">Hospital Profile</a>
+                <a href="operators.html" class="nav-item">Operators</a>
+                <a href="doctors.html" class="nav-item">Doctors</a>
+                <a href="insurers.html" class="nav-item">Insurance/TPA</a>
+                <a href="submission_config.html" class="nav-item active">Submission Config</a>
+                <a href="tariff.html" class="nav-item">Tariff Master</a>
+                <a href="templates.html" class="nav-item">Pre-Auth Templates</a>
+                <a href="audit.html" class="nav-item">Audit Logs</a>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <header class="topbar flex-between">
+                <h1>Submission Configuration (Email & Portal)</h1>
+                <div class="header-user">
+                    <span id="header-user-name" class="font-semibold"></span>
+                    <button class="btn btn-ghost btn-sm" id="logout-btn">Logout</button>
+                </div>
+            </header>
+
+            <div class="content-wrapper" style="padding: 20px;">
+                <div class="card mb-6">
+                    <div class="card-body">
+                        <p class="text-muted">Manage Email, Portal, and Network IP configurations for Insurance and TPA companies.</p>
+                    </div>
+                </div>
+
+                <div class="tabs mb-4">
+                    <button class="tab-btn active" data-tab="email">Email Configuration</button>
+                    <button class="tab-btn" data-tab="portal">Portal Configuration</button>
+                    <button class="tab-btn" data-tab="network">Network/IP Setup</button>
+                    <button class="tab-btn" data-tab="mapping">Field Mapping (Phase 2)</button>
+                </div>
+
+                <!-- Email Config Tab -->
+                <div id="email-tab" class="tab-content block">
+                    <div class="flex-between mb-4">
+                        <h3>Configured Emails</h3>
+                        <button class="btn btn-primary btn-sm" onclick="alert('Add Email config stub')">Add Email Config</button>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Insurer/TPA</th>
+                                <th>Recipient Email</th>
+                                <th>Active</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="email-tbody">
+                            <tr><td colspan="4" class="text-center text-muted">No configurations found.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Portal Config Tab -->
+                <div id="portal-tab" class="tab-content hidden">
+                    <div class="flex-between mb-4">
+                        <h3>Portal Automations</h3>
+                        <button class="btn btn-primary btn-sm" onclick="alert('Add Portal config stub')">Add Portal Config</button>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Insurer/TPA</th>
+                                <th>Portal Name</th>
+                                <th>URL</th>
+                                <th>Active</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="portal-tbody">
+                            <tr><td colspan="5" class="text-center text-muted">No configurations found.</td></tr>
+                        </tbody>
+                    </table>
+                    <div class="mt-4">
+                        <button class="btn btn-secondary btn-sm" onclick="alert('Running Configuration Test...')">Test Configuration</button>
+                    </div>
+                </div>
+
+                <!-- Network Config Tab -->
+                <div id="network-tab" class="tab-content hidden">
+                    <div class="flex-between mb-4">
+                        <h3>Allowed Network/IPs</h3>
+                        <button class="btn btn-primary btn-sm" onclick="alert('Add IP config stub')">Add IP Config</button>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Portal</th>
+                                <th>Location Name</th>
+                                <th>IP Address</th>
+                                <th>Active</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="network-tbody">
+                            <tr><td colspan="5" class="text-center text-muted">No configurations found.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Mapping Tab -->
+                <div id="mapping-tab" class="tab-content hidden">
+                    <div class="text-center" style="padding: 40px; background: #f8fafc; border-radius: 8px;">
+                        <h3 class="mb-2">Portal Mapping Manager</h3>
+                        <p class="text-muted">Actual field and document mapping UI will be implemented in Phase 2 once real portals are inspected.</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../js/api.js"></script>
+    <script>
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => {
+                    c.classList.remove('block');
+                    c.classList.add('hidden');
+                });
+                
+                btn.classList.add('active');
+                document.getElementById(btn.dataset.tab + '-tab').classList.remove('hidden');
+                document.getElementById(btn.dataset.tab + '-tab').classList.add('block');
+            });
+        });
+    </script>
+</body>
+</html>

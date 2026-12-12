@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Operators &amp; Users - Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/components.css">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar"><div class="sidebar-header"><div style="display:flex; flex-direction:column; align-items:center;"><img src="/images/tpa-mitra-logo.png" alt="TPA Mitra" class="logo" style="height:36px; width:auto;"><div style="font-size:0.55rem; letter-spacing:2px; opacity:0.7; color:#fff; margin-top:2px; font-weight:600;">TPA &bull; HOSPITAL &bull; INSURANCE</div></div></div><nav class="sidebar-nav"></nav></aside>
+        <main class="main-content">
+            <header class="header-bar">
+                <div class="header-title flex align-center gap-2"><span class="text-muted text-sm" onclick="location.href='index.html'" style="cursor:pointer;">Admin &gt; </span> User Accounts &amp; Access Control</div>
+                <div class="header-user"><span id="header-user-name" class="font-semibold"></span><button class="btn btn-ghost btn-sm" id="logout-btn">Logout</button></div>
+            </header>
+            <div class="content-area">
+                <div class="card mb-4"><div class="card-body flex-between">
+                    <div><h3 style="margin:0;">Hospital Staff &amp; Desk Operators</h3><p class="text-sm text-muted mt-1">Manage system logins, roles, and password resets.</p></div>
+                    <button class="btn btn-primary" onclick="openUserModal()">➕ Add User Account</button>
+                </div></div>
+                <div class="card">
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead><tr><th>Full Name</th><th>Username</th><th>Role</th><th>Operator Code</th><th>Status</th><th>Last Login</th><th>Actions</th></tr></thead>
+                            <tbody id="operatorsTbody">
+                                <tr><td colspan="7" class="text-center text-muted" style="padding: 24px;">Loading user accounts...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- User Modal -->
+    <div class="modal-overlay" id="userModal">
+        <div class="modal-dialog">
+            <div class="modal-header"><h3 id="modalTitle">Add User Account</h3><button class="close-btn" onclick="closeUserModal()">×</button></div>
+            <div class="modal-body">
+                <div class="field"><label class="req">Full Name</label><input type="text" id="userFullName" placeholder="e.g. John Doe"></div>
+                <div class="field"><label class="req">Username</label><input type="text" id="userUsername" placeholder="e.g. jdoe"></div>
+                <div class="field" id="wrapPassword"><label class="req">Password</label><input type="password" id="userPassword" placeholder="Minimum 8 characters"></div>
+                <div class="grid2">
+                    <div class="field"><label class="req">Role</label>
+                        <select id="userRole">
+                            <option value="OPERATOR">Desk Operator</option>
+                            <option value="ADMIN">System Administrator</option>
+                        </select>
+                    </div>
+                    <div class="field"><label>Operator Code</label><input type="text" id="userOpCode" placeholder="e.g. OP-01"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeUserModal()">Cancel</button>
+                <button class="btn btn-primary" id="btnSaveUser">Save User</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reset Password Modal -->
+    <div class="modal-overlay" id="pwdModal">
+        <div class="modal-dialog">
+            <div class="modal-header"><h3>Reset User Password</h3><button class="close-btn" onclick="closePwdModal()">×</button></div>
+            <div class="modal-body">
+                <p class="text-sm mb-4">Set a new password for <strong id="resetTargetUsername">-</strong>:</p>
+                <div class="field"><label class="req">New Password</label><input type="password" id="newPassword" placeholder="Minimum 8 characters"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closePwdModal()">Cancel</button>
+                <button class="btn btn-primary" id="btnConfirmResetPwd">Reset Password</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/app.js"></script>
+    <script>
+        let editingUserId = null;
+        let resetUserId = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadUsers();
+
+            document.getElementById('btnSaveUser').addEventListener('click', async () => {
+                const full_name = document.getElementById('userFullName').value.trim();
+                const username = document.getElementById('userUsername').value.trim();
+                const role = document.getElementById('userRole').value;
+                const operator_code = document.getElementById('userOpCode').value.trim();
+
+                if (!full_name || !username) {
+                    showToast('Full Name and Username are required.', 'warning');
+                    return;
+                }
+
+                try {
+                    if (editingUserId) {
+                        await apiPut(`/admin/operators/${editingUserId}`, {
+                            full_name, operator_code, role, is_active: 1
+                        });
+                        showToast('User account updated!', 'success');
+                    } else {
+                        const password = document.getElementById('userPassword').value;
+                        if (!password || password.length < 8) {
+                            showToast('Password must be at least 8 characters long.', 'warning');
+                            return;
+                        }
+                        await apiPost('/admin/operators', {
+                            full_name, username, password, role, operator_code
+                        });
+                        showToast('User account created!', 'success');
+                    }
+                    closeUserModal();
+                    await loadUsers();
+                } catch (err) {
+                    showToast('Failed to save user: ' + err.message, 'error');
+                }
+            });
+
+            document.getElementById('btnConfirmResetPwd').addEventListener('click', async () => {
+                const newPassword = document.getElementById('newPassword').value;
+                if (!newPassword || newPassword.length < 8) {
+                    showToast('Password must be at least 8 characters long.', 'warning');
+                    return;
+                }
+
+                try {
+                    await apiPut(`/admin/operators/${resetUserId}/reset-password`, { newPassword });
+                    showToast('Password has been reset successfully!', 'success');
+                    closePwdModal();
+                } catch (err) {
+                    showToast('Failed to reset password: ' + err.message, 'error');
+                }
+            });
+        });
+
+        async function loadUsers() {
+            const tbody = document.getElementById('operatorsTbody');
+            try {
+                const res = await apiGet('/admin/operators');
+                const users = (res && res.data) ? res.data : [];
+
+                if (users.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted" style="padding: 24px;">No user accounts found.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = users.map(u => `
+                    <tr>
+                        <td class="font-semibold text-primary">${u.full_name || '-'}</td>
+                        <td class="font-mono">${u.username}</td>
+                        <td><span class="badge ${u.role === 'ADMIN' ? 'badge-primary' : 'badge-secondary'}">${u.role}</span></td>
+                        <td class="font-mono">${u.operator_code || '-'}</td>
+                        <td><span class="badge ${u.is_active ? 'badge-active' : 'badge-secondary'}">${u.is_active ? 'Active' : 'Inactive'}</span></td>
+                        <td class="text-sm text-muted">${u.last_login ? formatDate(u.last_login) : 'Never'}</td>
+                        <td>
+                            <div class="flex gap-2">
+                                <button class="btn btn-sm btn-secondary" onclick="editUser('${u.user_id}', '${escapeAttr(u.full_name)}', '${escapeAttr(u.username)}', '${u.role}', '${escapeAttr(u.operator_code)}')">Edit</button>
+                                <button class="btn btn-sm btn-ghost" onclick="openResetPwdModal('${u.user_id}', '${escapeAttr(u.username)}')">🔑 Reset Pwd</button>
+                            </div>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (err) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger" style="padding: 24px;">Error loading user accounts.</td></tr>';
+            }
+        }
+
+        function escapeAttr(str) {
+            if (!str) return '';
+            return String(str).replace(/'/g, "\\'").replace(/"/g, '&quot;');
+        }
+
+        function openUserModal() {
+            editingUserId = null;
+            document.getElementById('modalTitle').textContent = 'Add User Account';
+            document.getElementById('userFullName').value = '';
+            document.getElementById('userUsername').value = '';
+            document.getElementById('userUsername').removeAttribute('readonly');
+            document.getElementById('userPassword').value = '';
+            document.getElementById('wrapPassword').style.display = 'block';
+            document.getElementById('userRole').value = 'OPERATOR';
+            document.getElementById('userOpCode').value = '';
+            document.getElementById('userModal').classList.add('active');
+        }
+
+        function editUser(id, fullName, username, role, opCode) {
+            editingUserId = id;
+            document.getElementById('modalTitle').textContent = 'Edit User Details';
+            document.getElementById('userFullName').value = fullName;
+            document.getElementById('userUsername').value = username;
+            document.getElementById('userUsername').setAttribute('readonly', true);
+            document.getElementById('wrapPassword').style.display = 'none';
+            document.getElementById('userRole').value = role || 'OPERATOR';
+            document.getElementById('userOpCode').value = opCode || '';
+            document.getElementById('userModal').classList.add('active');
+        }
+
+        function openResetPwdModal(id, username) {
+            resetUserId = id;
+            document.getElementById('resetTargetUsername').textContent = username;
+            document.getElementById('newPassword').value = '';
+            document.getElementById('pwdModal').classList.add('active');
+        }
+
+        function closeUserModal() { document.getElementById('userModal').classList.remove('active'); }
+        function closePwdModal() { document.getElementById('pwdModal').classList.remove('active'); }
+
+        window.openUserModal = openUserModal;
+        window.editUser = editUser;
+        window.openResetPwdModal = openResetPwdModal;
+        window.closeUserModal = closeUserModal;
+        window.closePwdModal = closePwdModal;
+    </script>
+</body>
+</html>

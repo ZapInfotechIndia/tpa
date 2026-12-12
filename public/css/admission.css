@@ -1,0 +1,187 @@
+/* Admission form specific tweaks on top of components.css */
+
+.cost-total {
+  font-weight: 700;
+  color: var(--primary-dark) !important;
+  background-color: var(--surface-3) !important;
+  font-size: 1.125rem !important;
+}
+
+#clinIcdCode {
+  font-family: var(--font-mono);
+  letter-spacing: 1px;
+}
+
+/* Auto-expand layout for smaller screens */
+@media (max-width: 768px) {
+  .grid2, .grid3, .grid4 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.duplicate-warning {
+  background-color: #fffbeb;
+  border: 1px solid #f59e0b;
+  border-left: 5px solid #d97706;
+  padding: 14px 18px;
+  border-radius: 6px;
+  margin-bottom: 20px;
+  display: none;
+  font-size: 0.9rem;
+  color: #92400e;
+  line-height: 1.4;
+}
+.duplicate-warning.active {
+  display: block;
+  animation: fadeIn 0.25s ease-in-out;
+}
+
+.duplicate-warning.hard-error {
+  background-color: #fef2f2;
+  border: 1px solid #ef4444;
+  border-left: 5px solid #dc2626;
+  color: #991b1b;
+}
+
+.duplicate-warning.patient-autofilled {
+  background-color: #f0fdf4;
+  border: 1px solid #86efac;
+  border-left: 5px solid #16a34a;
+  color: #166534;
+}
+
+.error-summary {
+  background-color: #fef2f2;
+  border: 1px solid #fca5a5;
+  border-left: 5px solid #dc2626;
+  padding: 16px 20px;
+  border-radius: 6px;
+  margin-bottom: 24px;
+  display: none;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+.error-summary.active {
+  display: block;
+  animation: fadeIn 0.25s ease-in-out;
+}
+.error-summary h3 {
+  color: #991b1b;
+  font-size: 1rem;
+  font-weight: 700;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.error-summary .error-hint {
+  font-size: 0.825rem;
+  color: #7f1d1d;
+  margin-bottom: 10px;
+}
+.error-summary ul {
+  list-style-type: none;
+  padding-left: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.error-summary li {
+  color: #b91c1c;
+  font-size: 0.875rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 4px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.error-summary li:hover {
+  background-color: #fee2e2;
+  color: #7f1d1d;
+  text-decoration: underline;
+}
+.error-summary li .bullet-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #dc2626;
+  margin-top: 6px;
+  flex-shrink: 0;
+}
+.error-summary li .field-name {
+  font-weight: 600;
+  color: #7f1d1d;
+}
+
+.input-error,
+.has-error input,
+.has-error select,
+.has-error textarea,
+input.has-error,
+select.has-error,
+textarea.has-error {
+  border: 1.5px solid #dc2626 !important;
+  background-color: #fff8f8 !important;
+  outline: none !important;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15) !important;
+}
+
+.field.has-error label {
+  color: #dc2626 !important;
+}
+
+.field-error-msg {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #dc2626;
+  font-size: 0.75rem;
+  font-weight: 600;
+  margin-top: 4px;
+  line-height: 1.25;
+  animation: fadeIn 0.2s ease-in-out;
+}
+.field-error-msg svg {
+  flex-shrink: 0;
+  width: 13px;
+  height: 13px;
+  fill: currentColor;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.date-input-wrapper {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 100%;
+}
+
+.date-input-wrapper input.date-input-ddmmyyyy {
+  width: 100%;
+  padding-right: 32px;
+}
+
+.date-input-wrapper .cal-picker-btn {
+  position: absolute;
+  right: 8px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 15px;
+  padding: 4px;
+  line-height: 1;
+  color: #6b7280;
+  z-index: 2;
+  transition: color 0.2s;
+}
+
+.date-input-wrapper .cal-picker-btn:hover {
+  color: var(--primary);
+}

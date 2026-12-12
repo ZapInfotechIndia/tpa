@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Commercial Onboarding &amp; License Activation - TPA Mitra</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+    <style>
+        body { background: #f1f5f9; font-family: 'Inter', sans-serif; margin: 0; color: #0f172a; }
+        .onboard-wrap { max-width: 960px; margin: 28px auto; padding: 0 16px; }
+        .top-banner { background: linear-gradient(135deg, #0f172a, #1e3a8a); color: #fff; border-radius: 14px; padding: 24px 28px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; box-shadow: 0 10px 25px rgba(15, 23, 42, 0.15); }
+        .status-pill { padding: 6px 14px; border-radius: 999px; font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .status-trial { background: #fef3c7; color: #92400e; }
+        .status-active { background: #dcfce7; color: #166534; }
+        .status-unactivated { background: #fee2e2; color: #991b1b; }
+        .card-box { background: #fff; border-radius: 12px; border: 1px solid #e2e8f0; padding: 24px; margin-top: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+        .tabs-bar { display: flex; gap: 8px; border-bottom: 2px solid #e2e8f0; margin-bottom: 20px; flex-wrap: wrap; }
+        .tab-btn { padding: 10px 18px; border: none; background: transparent; cursor: pointer; font-weight: 600; color: #64748b; border-bottom: 3px solid transparent; margin-bottom: -2px; }
+        .tab-btn.active { color: #1e40af; border-bottom-color: #1e40af; }
+        .tab-pane { display: none; }
+        .tab-pane.active { display: block; }
+        .eula-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px 16px; max-height: 150px; overflow-y: auto; font-size: 13px; line-height: 1.55; color: #334155; }
+        .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+        .plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+        .plan-card { border: 2px solid #e2e8f0; border-radius: 12px; padding: 20px; transition: all 0.15s ease; }
+        .plan-card:hover { border-color: #3b82f6; }
+        .plan-card.recommended { border-color: #2563eb; background: #eff6ff; }
+        .hwid-chip { font-family: monospace; background: rgba(255,255,255,0.14); padding: 4px 10px; border-radius: 6px; font-size: 12px; }
+        .otp-preview-box { display: none; background: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46; padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-top: 8px; }
+    </style>
+</head>
+<body>
+    <div class="onboard-wrap">
+        <div class="top-banner">
+            <div style="display:flex; align-items:center; gap:14px;">
+                <img src="/images/tpa-mitra-logo.png" alt="TPA Mitra" style="height:48px; width:auto; background:#fff; padding:4px 8px; border-radius:8px;">
+                <div>
+                    <h2 style="margin:0; font-size:20px; color:#fff;">TPA Mitra Commercial &mdash; Licensing &amp; Setup</h2>
+                    <div style="font-size:12px; opacity:0.85; margin-top:4px;">
+                        Instance / Hardware ID: <span class="hwid-chip" id="dispHwid">Loading...</span>
+                    </div>
+                </div>
+            </div>
+            <div style="text-align:right;">
+                <div id="licenseStatusBadge" class="status-pill status-unactivated">Checking...</div>
+                <div id="licenseSubText" style="font-size:12px; opacity:0.85; margin-top:6px;"></div>
+                <div style="margin-top:8px; display:flex; gap:8px; justify-content:flex-end;">
+                    <a href="index.html" id="btnProceedLogin" class="btn btn-sm" style="background:#10b981; color:#fff; display:none; text-decoration:none; padding:6px 12px; border-radius:6px; font-weight:600;">Open App / Sign In &rarr;</a>
+                    <a href="developer.html" class="btn btn-sm" style="background:rgba(255,255,255,0.18); color:#fff; text-decoration:none; padding:6px 12px; border-radius:6px; font-size:12px;">Developer Console</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-box">
+            <div class="tabs-bar">
+                <button class="tab-btn active" data-tab="tab-trial">1. 30-Day Free Trial Onboarding</button>
+                <button class="tab-btn" data-tab="tab-upgrade">2. Upgrade Plan (UPI / PhonePe Test)</button>
+                <button class="tab-btn" data-tab="tab-key">3. Enter RS256 License Key</button>
+            </div>
+
+            <!-- TAB 1: TRIAL ONBOARDING + EULA + OTP -->
+            <div id="tab-trial" class="tab-pane active">
+                <h3 style="margin-top:0;">Hospital Registration &amp; 30-Day Trial Activation</h3>
+                <p style="font-size:13px; color:#475569; margin-bottom:14px;">
+                    Review the End-User License Agreement (EULA), verify your mobile number via OTP, and unlock full TPA Mitra features immediately.
+                </p>
+
+                <div class="eula-box mb-3">
+                    <strong>END-USER LICENSE AGREEMENT (EULA) &amp; DATA DISCLAIMER</strong><br>
+                    1. <b>Data Ownership &amp; Storage:</b> All patient records, pre-authorization forms, KYC PDFs, and billing history are stored strictly inside your configured instance/local storage volume.<br>
+                    2. <b>Developer Liability Disclaimer:</b> The software developer holds zero liability for accidental data loss, hardware corruption, third-party API outages (e.g., Google Gemini / Insurer Portals), or incorrect claim submissions. Maintain regular backups.<br>
+                    3. <b>Seat &amp; License Terms:</b> Trial licenses grant 30-day access up to the permitted terminal seats. Commercial use beyond trial requires a valid subscription license.
+                </div>
+
+                <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer; background:#eff6ff; padding:10px 12px; border-radius:8px; border:1px solid #bfdbfe; margin-bottom:18px; font-size:13px; font-weight:600;">
+                    <input type="checkbox" id="chkEula" style="margin-top:3px;">
+                    <span>I Agree &amp; Accept the EULA. I confirm that all hospital/patient data remains under our hospital's storage responsibility.</span>
+                </label>
+
+                <div class="grid-2">
+                    <div class="field">
+                        <label class="req">Hospital / Clinic Name</label>
+                        <input type="text" id="regHospitalName" placeholder="e.g. City Care Hospital">
+                    </div>
+                    <div class="field">
+                        <label class="req">Authorized Owner / Admin Name</label>
+                        <input type="text" id="regOwnerName" placeholder="e.g. Dr. R. Sharma">
+                    </div>
+                    <div class="field">
+                        <label class="req">Mobile Number (10 digits)</label>
+                        <div style="display:flex; gap:8px;">
+                            <input type="tel" id="regPhone" placeholder="9876543210" maxlength="10" style="flex:1;">
+                            <button type="button" class="btn btn-secondary btn-sm" id="btnSendOtp" style="white-space:nowrap;">Send OTP</button>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label class="req">Email ID</label>
+                        <input type="email" id="regEmail" placeholder="tpa@hospital.com">
+                    </div>
+                </div>
+
+                <div class="grid-2" style="margin-top:10px;">
+                    <div class="field">
+                        <label>Hospital Address / City</label>
+                        <input type="text" id="regAddress" placeholder="Full Hospital Address">
+                    </div>
+                    <div class="field">
+                        <label class="req">Enter 6-Digit OTP</label>
+                        <input type="text" id="regOtp" placeholder="6-digit OTP" maxlength="6">
+                    </div>
+                </div>
+
+                <div id="otpPreviewBox" class="otp-preview-box"></div>
+                <div id="trialMsg" style="margin-top:10px; font-size:13px; font-weight:600;"></div>
+
+                <div style="margin-top:16px; display:flex; justify-content:flex-end; gap:10px;">
+                    <button type="button" class="btn btn-primary" id="btnActivateTrial" style="padding:10px 22px; font-size:14px;">
+                        Accept EULA &amp; Activate 30-Day Free Trial
+                    </button>
+                </div>
+            </div>
+
+            <!-- TAB 2: SUBSCRIPTION PLANS & PHONEPE TEST FLOW -->
+            <div id="tab-upgrade" class="tab-pane">
+                <h3 style="margin-top:0;">Commercial Subscription Plans (Cloud / Multi-Seat)</h3>
+                <p style="font-size:13px; color:#475569; margin-bottom:16px;">
+                    Generate a PhonePe / UPI QR checkout order and simulate verified S2S webhook activation in Cloud Test Mode.
+                </p>
+
+                <div class="plan-grid">
+                    <div class="plan-card recommended">
+                        <div style="font-size:12px; font-weight:700; color:#1d4ed8;">MOST POPULAR</div>
+                        <h4 style="margin:6px 0;">PRO Hospital Plan (1 Year)</h4>
+                        <div style="font-size:24px; font-weight:800; color:#0f172a;">&#8377;9,999 <span style="font-size:12px; font-weight:500; color:#64748b;">/ year</span></div>
+                        <ul style="font-size:13px; color:#334155; padding-left:18px; margin:12px 0;">
+                            <li>Up to <b>5 Simultaneous Seats</b></li>
+                            <li>All 36+ Insurer Pre-Auth PDF Templates</li>
+                            <li>AI Medical Autofill + Document Studio</li>
+                            <li>Priority Cloud/Local Backup Support</li>
+                        </ul>
+                        <button type="button" class="btn btn-primary w-full btn-buy-plan" data-plan="PRO">Pay &amp; Generate PRO QR</button>
+                    </div>
+
+                    <div class="plan-card">
+                        <div style="font-size:12px; font-weight:700; color:#475569;">CORPORATE MULTI-DESK</div>
+                        <h4 style="margin:6px 0;">ENTERPRISE Plan (1 Year)</h4>
+                        <div style="font-size:24px; font-weight:800; color:#0f172a;">&#8377;24,999 <span style="font-size:12px; font-weight:500; color:#64748b;">/ year</span></div>
+                        <ul style="font-size:13px; color:#334155; padding-left:18px; margin:12px 0;">
+                            <li>Up to <b>20 Simultaneous Seats</b></li>
+                            <li>Multi-Desk Corporate Management</li>
+                            <li>Dedicated Developer 2FA Admin Controls</li>
+                            <li>Custom Template Onboarding</li>
+                        </ul>
+                        <button type="button" class="btn btn-secondary w-full btn-buy-plan" data-plan="ENTERPRISE">Pay &amp; Generate ENTERPRISE QR</button>
+                    </div>
+                </div>
+
+                <div id="paymentBox" style="display:none; margin-top:20px; border:1px solid #cbd5e1; border-radius:10px; padding:18px; background:#f8fafc;">
+                    <div style="display:flex; gap:20px; align-items:center; flex-wrap:wrap;">
+                        <img id="payQrImg" src="" alt="UPI QR" style="width:180px; height:180px; background:#fff; padding:8px; border-radius:8px; border:1px solid #e2e8f0;">
+                        <div style="flex:1; min-width:240px;">
+                            <h4 style="margin-top:0; margin-bottom:6px;">Scan UPI QR or Test PhonePe Webhook</h4>
+                            <div style="font-size:13px; color:#334155; margin-bottom:6px;">
+                                Transaction ID: <code id="payTxId"></code>
+                            </div>
+                            <div style="font-size:13px; color:#334155; margin-bottom:12px;">
+                                Plan: <b id="payPlanText"></b>
+                            </div>
+                            <button type="button" class="btn btn-primary" id="btnSimulateWebhook" style="background:#10b981; border-color:#10b981;">
+                                Simulate Verified PhonePe Payment Webhook
+                            </button>
+                            <div id="payStatusMsg" style="margin-top:10px; font-size:13px; font-weight:600;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: MANUAL RS256 LICENSE KEY -->
+            <div id="tab-key" class="tab-pane">
+                <h3 style="margin-top:0;">Activate Offline / Cloud RS256 License Key</h3>
+                <p style="font-size:13px; color:#475569; margin-bottom:12px;">
+                    Paste the signed JWT License Token issued by the Developer Console below:
+                </p>
+                <div class="field">
+                    <label class="req">Signed License Token (RS256 JWT)</label>
+                    <textarea id="txtLicenseKey" rows="5" style="width:100%; font-family:monospace; font-size:12px; padding:10px; border-radius:8px; border:1px solid #cbd5e1;" placeholder="eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9..."></textarea>
+                </div>
+                <div id="keyMsg" style="margin-top:10px; font-size:13px; font-weight:600;"></div>
+                <div style="margin-top:14px; text-align:right;">
+                    <button type="button" class="btn btn-primary" id="btnActivateKey">Verify Signature &amp; Activate</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function getDeviceId() {
+            let id = localStorage.getItem('tpa_device_id');
+            if (!id) {
+                id = 'DEV-' + Math.random().toString(36).substring(2, 10).toUpperCase() + '-' + Date.now().toString(36).toUpperCase();
+                localStorage.setItem('tpa_device_id', id);
+            }
+            return id;
+        }
+
+        // Tab Switching
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+                btn.classList.add('active');
+                document.getElementById(btn.getAttribute('data-tab')).classList.add('active');
+            });
+        });
+
+        async function refreshStatus() {
+            try {
+                const res = await fetch('/api/commercial/status');
+                const json = await res.json();
+                if (!json.success) return;
+                const d = json.data;
+                document.getElementById('dispHwid').textContent = d.hwid || 'CLOUD-INSTANCE';
+                const badge = document.getElementById('licenseStatusBadge');
+                const sub = document.getElementById('licenseSubText');
+                const proceedBtn = document.getElementById('btnProceedLogin');
+
+                if (d.hospitalName && !document.getElementById('regHospitalName').value) {
+                    document.getElementById('regHospitalName').value = d.hospitalName;
+                    document.getElementById('regOwnerName').value = d.ownerName || '';
+                    document.getElementById('regPhone').value = d.phone || '';
+                    document.getElementById('regEmail').value = d.email || '';
+                    document.getElementById('regAddress').value = d.address || '';
+                }
+
+                if (d.isActivated) {
+                    badge.className = 'status-pill ' + (d.planTier === 'TRIAL' ? 'status-trial' : 'status-active');
+                    badge.textContent = `${d.planTier} ACTIVE (${d.daysRemaining}d left)`;
+                    sub.textContent = `${d.hospitalName || 'Hospital'} • Seats: ${d.activeSeats}/${d.maxSeats}`;
+                    proceedBtn.style.display = 'inline-block';
+                } else {
+                    badge.className = 'status-pill status-unactivated';
+                    badge.textContent = d.status === 'EXPIRED' ? 'LICENSE EXPIRED' : 'ACTIVATION REQUIRED';
+                    sub.textContent = 'Complete EULA + OTP verification to start 30-day free trial';
+                    proceedBtn.style.display = 'none';
+                }
+            } catch (e) {
+                console.error('Status fetch failed:', e);
+            }
+        }
+
+        document.getElementById('btnSendOtp').onclick = async () => {
+            const phone = document.getElementById('regPhone').value.trim();
+            const email = document.getElementById('regEmail').value.trim();
+            const msgEl = document.getElementById('trialMsg');
+            const otpBox = document.getElementById('otpPreviewBox');
+            msgEl.textContent = '';
+            try {
+                const res = await fetch('/api/commercial/send-otp', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phone, email })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    msgEl.style.color = '#dc2626';
+                    msgEl.textContent = data.message || 'Failed to send OTP';
+                    return;
+                }
+                otpBox.style.display = 'block';
+                otpBox.innerHTML = data.otpPreview
+                    ? `<strong>Cloud Test OTP:</strong> Use code <code>${data.otpPreview}</code> (auto-filled for quick testing).`
+                    : `OTP sent to ${phone}.`;
+                if (data.otpPreview) {
+                    document.getElementById('regOtp').value = data.otpPreview;
+                }
+            } catch (e) {
+                msgEl.style.color = '#dc2626';
+                msgEl.textContent = e.message;
+            }
+        };
+
+        document.getElementById('btnActivateTrial').onclick = async () => {
+            const msgEl = document.getElementById('trialMsg');
+            const payload = {
+                eulaAccepted: document.getElementById('chkEula').checked,
+                hospitalName: document.getElementById('regHospitalName').value.trim(),
+                ownerName: document.getElementById('regOwnerName').value.trim(),
+                phone: document.getElementById('regPhone').value.trim(),
+                email: document.getElementById('regEmail').value.trim(),
+                address: document.getElementById('regAddress').value.trim(),
+                otp: document.getElementById('regOtp').value.trim(),
+                deviceId: getDeviceId()
+            };
+
+            try {
+                const res = await fetch('/api/commercial/activate-trial', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    msgEl.style.color = '#dc2626';
+                    msgEl.textContent = data.message || 'Activation failed';
+                    return;
+                }
+                msgEl.style.color = '#16a34a';
+                msgEl.textContent = 'Trial Activated! Redirecting to Sign In (default login: admin / Admin@1234)...';
+                await refreshStatus();
+                setTimeout(() => { window.location.href = 'index.html'; }, 1200);
+            } catch (e) {
+                msgEl.style.color = '#dc2626';
+                msgEl.textContent = e.message;
+            }
+        };
+
+        let lastPaymentPayload = null;
+        document.querySelectorAll('.btn-buy-plan').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const planTier = btn.getAttribute('data-plan');
+                const res = await fetch('/api/commercial/create-payment', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        planTier,
+                        hospitalName: document.getElementById('regHospitalName').value.trim(),
+                        phone: document.getElementById('regPhone').value.trim(),
+                        email: document.getElementById('regEmail').value.trim()
+                    })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    lastPaymentPayload = data.testCallbackPayload;
+                    document.getElementById('payQrImg').src = data.qrDataUrl;
+                    document.getElementById('payTxId').textContent = data.transactionId;
+                    document.getElementById('payPlanText').textContent = `${data.plan.tier} (₹${data.plan.amountInr}, ${data.plan.maxSeats} seats, ${data.plan.validityDays} days)`;
+                    document.getElementById('payStatusMsg').textContent = '';
+                    document.getElementById('paymentBox').style.display = 'block';
+                }
+            });
+        });
+
+        document.getElementById('btnSimulateWebhook').onclick = async () => {
+            if (!lastPaymentPayload) return;
+            const msgEl = document.getElementById('payStatusMsg');
+            try {
+                const res = await fetch('/api/commercial/simulate-payment-success', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(lastPaymentPayload)
+                });
+                const data = await res.json();
+                if (data.success) {
+                    msgEl.style.color = '#16a34a';
+                    msgEl.textContent = 'Payment Webhook Verified! PRO License issued & activated.';
+                    await refreshStatus();
+                } else {
+                    msgEl.style.color = '#dc2626';
+                    msgEl.textContent = data.error || 'Webhook verification failed';
+                }
+            } catch (e) {
+                msgEl.style.color = '#dc2626';
+                msgEl.textContent = e.message;
+            }
+        };
+
+        document.getElementById('btnActivateKey').onclick = async () => {
+            const msgEl = document.getElementById('keyMsg');
+            const licenseKey = document.getElementById('txtLicenseKey').value.trim();
+            try {
+                const res = await fetch('/api/commercial/activate-key', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ licenseKey, eulaAccepted: true, deviceId: getDeviceId() })
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    msgEl.style.color = '#16a34a';
+                    msgEl.textContent = 'License Key verified & activated!';
+                    await refreshStatus();
+                } else {
+                    msgEl.style.color = '#dc2626';
+                    msgEl.textContent = data.message || 'Invalid license key';
+                }
+            } catch (e) {
+                msgEl.style.color = '#dc2626';
+                msgEl.textContent = e.message;
+            }
+        };
+
+        refreshStatus();
+    </script>
+</body>
+</html>

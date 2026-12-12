@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - TPA Mitra</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div style="display:flex; flex-direction:column; align-items:center;"><img src="/images/tpa-mitra-logo.png" alt="TPA Mitra" class="logo" style="height:36px; width:auto;"><div style="font-size:0.55rem; letter-spacing:2px; opacity:0.7; color:#fff; margin-top:2px; font-weight:600;">TPA &bull; HOSPITAL &bull; INSURANCE</div></div>
+            </div>
+            <nav class="sidebar-nav"></nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="header-bar">
+                <div class="header-title">TPA Mitra Dashboard <span class="text-sm text-muted font-normal ml-2" id="current-date"></span></div>
+                <div class="header-user">
+                    <span id="header-user-name" class="font-semibold"></span>
+                    <button class="btn btn-ghost btn-sm" id="logout-btn">Logout</button>
+                </div>
+            </header>
+
+            <div class="content-area">
+                <div class="flex gap-4 mb-4">
+                    <button class="btn btn-primary" onclick="location.href='admission.html'">➕ New Admission</button>
+                    <button class="btn btn-secondary" onclick="location.href='search.html'">🔍 Search Records</button>
+                    <button class="btn btn-secondary" onclick="location.href='register.html'">📋 Master Register</button>
+                    <button class="btn btn-secondary" style="border-color: var(--primary); color: var(--primary);" onclick="location.href='search.html?mode=query_reply'">&#9993;&#65039; Query Reply / Enhancement</button>
+                </div>
+
+                <h2 class="section-lbl" style="margin-top:0;">Pending Actions</h2>
+                <div class="grid4 mb-4">
+                    <div class="pending-card card-amber" onclick="location.href='search.html?mode=discharge'">
+                        <div>
+                            <h3>Discharge</h3>
+                            <div class="text-sm opacity-80 mt-1">Pending</div>
+                        </div>
+                        <div class="count" id="dash-discharge">0</div>
+                    </div>
+                    <div class="pending-card card-amber" onclick="location.href='settlement.html'">
+                        <div>
+                            <h3>Settlement</h3>
+                            <div class="text-sm opacity-80 mt-1">Pending</div>
+                        </div>
+                        <div class="count" id="dash-settlement">0</div>
+                    </div>
+                    <div class="pending-card card-red" onclick="location.href='payment.html'">
+                        <div>
+                            <h3>Payment</h3>
+                            <div class="text-sm opacity-80 mt-1">Pending</div>
+                        </div>
+                        <div class="count" id="dash-payment">0</div>
+                    </div>
+                    <div class="pending-card card-orange" onclick="location.href='reconsideration.html'">
+                        <div>
+                            <h3>Reconsideration</h3>
+                            <div class="text-sm opacity-80 mt-1">Pending</div>
+                        </div>
+                        <div class="count" id="dash-reconsideration">0</div>
+                    </div>
+                </div>
+                <div class="pending-card card-dark w-full mb-4" onclick="location.href='pending.html'">
+                    <div>
+                        <h3>Total Pending Actions</h3>
+                        <div class="text-sm opacity-80 mt-1">Across all workflow queues</div>
+                    </div>
+                    <div class="flex align-center gap-2">
+                        <div class="pending-badge" id="dash-total-badge" style="display:none;">0</div>
+                        <div class="count" id="dash-total">0</div>
+                    </div>
+                </div>
+
+                <h2 class="section-lbl">Hospital Financial & Admission Statistics</h2>
+                <div class="grid4">
+                    <div class="card"><div class="card-body text-center">
+                        <img src="/images/tpa-mitra-logo.png" alt="TPA Mitra" style="height:36px; width:auto; margin-bottom:8px;">
+                        <h4 class="text-muted text-sm font-semibold mb-1">Today's Admissions</h4>
+                        <div class="text-xl font-bold" id="stat-admissions">0</div>
+                    </div></div>
+                    <div class="card"><div class="card-body text-center">
+                        <div class="text-3xl mb-2">🛏️</div>
+                        <h4 class="text-muted text-sm font-semibold mb-1">Active Patients</h4>
+                        <div class="text-xl font-bold text-success" id="stat-active">0</div>
+                    </div></div>
+                    <div class="card"><div class="card-body text-center">
+                        <div class="text-3xl mb-2">💰</div>
+                        <h4 class="text-muted text-sm font-semibold mb-1">Total Billed</h4>
+                        <div class="text-xl font-bold" id="stat-bill">₹0</div>
+                    </div></div>
+                    <div class="card"><div class="card-body text-center">
+                        <div class="text-3xl mb-2">✅</div>
+                        <h4 class="text-muted text-sm font-semibold mb-1">Received Amount</h4>
+                        <div class="text-xl font-bold text-success" id="stat-received">₹0</div>
+                    </div></div>
+                </div>
+
+                <h2 class="section-lbl">Recent Patient Admissions</h2>
+                <div class="card">
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>IPD Number</th>
+                                    <th>Patient Name</th>
+                                    <th>UHID</th>
+                                    <th>Insurance / TPA</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recent-activity-tbody">
+                                <tr><td colspan="6" class="text-center text-muted" style="padding: 24px;">Loading recent admissions...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            setTimeout(() => window.location.reload(), 60000);
+            document.getElementById('current-date').textContent = new Date().toLocaleDateString('en-GB', { 
+                weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' 
+            });
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const activeInsurerId = urlParams.get('insurer_id');
+            if (activeInsurerId) {
+                try {
+                    const insRes = await apiGet('/insurers').catch(() => null);
+                    if (insRes && insRes.data) {
+                        const matchedIns = insRes.data.find(i => i.insurer_id === activeInsurerId);
+                        if (matchedIns) {
+                            const headerTitle = document.querySelector('.header-title');
+                            if (headerTitle) {
+                                const badge = document.createElement('span');
+                                badge.className = 'badge badge-primary ml-2';
+                                badge.style.verticalAlign = 'middle';
+                                badge.style.fontSize = '0.78rem';
+                                badge.textContent = `Active Desk: ${matchedIns.name}`;
+                                headerTitle.appendChild(badge);
+                            }
+                        }
+                    }
+                } catch (e) {
+                    // non-critical
+                }
+            }
+
+            try {
+                const res = await apiGet('/reports/summary');
+                if (res && res.data) {
+                    const d = res.data;
+                    document.getElementById('dash-discharge').textContent = d.discharge || 0;
+                    document.getElementById('dash-settlement').textContent = d.settlement || 0;
+                    document.getElementById('dash-payment').textContent = d.payment || 0;
+                    document.getElementById('dash-reconsideration').textContent = d.reconsideration || 0;
+                    
+                    const total = d.total || 0;
+                    document.getElementById('dash-total').textContent = total;
+                    const badge = document.getElementById('dash-total-badge');
+                    if (total > 0) {
+                        badge.textContent = total;
+                        badge.style.display = 'inline-flex';
+                    } else {
+                        badge.style.display = 'none';
+                    }
+
+                    document.getElementById('stat-admissions').textContent = d.todayAdmissions || 0;
+                    document.getElementById('stat-active').textContent = d.activePatients || 0;
+                    document.getElementById('stat-bill').textContent = formatINR(d.totalBill || 0);
+                    document.getElementById('stat-received').textContent = formatINR(d.totalReceived || 0);
+
+                    const tbody = document.getElementById('recent-activity-tbody');
+                    const recents = d.recentAdmissions || [];
+                    if (recents.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted" style="padding: 24px;">No patient admissions found. Click "➕ New Admission" to create the first record.</td></tr>';
+                    } else {
+                        tbody.innerHTML = recents.map(adm => `
+                            <tr style="cursor:pointer;" onclick="location.href='patient-folder.html?id=${adm.admission_id}'">
+                                <td class="font-mono font-semibold">${adm.ipd_number}</td>
+                                <td class="font-semibold">${adm.first_name} ${adm.last_name || ''}</td>
+                                <td class="font-mono text-muted">${adm.uhid}</td>
+                                <td>${adm.insurer_name || '-'}</td>
+                                <td><span class="badge ${getStatusBadgeClass(adm.current_status)}">${adm.current_status}</span></td>
+                                <td><button class="btn btn-sm btn-secondary" onclick="event.stopPropagation(); location.href='patient-folder.html?id=${adm.admission_id}'">Open Folder</button></td>
+                            </tr>
+                        `).join('');
+                    }
+                }
+            } catch (err) {
+                console.error('Failed to load dashboard:', err);
+                showToast('Failed to load live dashboard statistics.', 'error');
+            }
+        });
+
+        function getStatusBadgeClass(status) {
+            if (!status) return 'badge-secondary';
+            if (status.includes('ACTIVE') || status.includes('GENERATED')) return 'badge-active';
+            if (status.includes('RECEIVED') || status.includes('RESOLVED') || status === 'CLOSED') return 'badge-success';
+            if (status.includes('PENDING')) return 'badge-warning';
+            return 'badge-secondary';
+        }
+    </script>
+</body>
+</html>
+
+
+

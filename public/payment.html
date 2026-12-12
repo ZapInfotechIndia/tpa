@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment - TPA Mitra</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar"><div class="sidebar-header"><div style="display:flex; flex-direction:column; align-items:center;"><img src="/images/tpa-mitra-logo.png" alt="TPA Mitra" class="logo" style="height:36px; width:auto;"><div style="font-size:0.55rem; letter-spacing:2px; opacity:0.7; color:#fff; margin-top:2px; font-weight:600;">TPA &bull; HOSPITAL &bull; INSURANCE</div></div></div><nav class="sidebar-nav"></nav></aside>
+        <main class="main-content">
+            <header class="header-bar">
+                <div class="header-title">Payment &amp; Settlement Receipts</div>
+                <div class="header-user"><span id="header-user-name" class="font-semibold"></span><button class="btn btn-ghost btn-sm" id="logout-btn">Logout</button></div>
+            </header>
+            <div class="content-area">
+                <div class="card">
+                    <div class="card-head flex-between">
+                        <h2>Cases Pending Full / Partial Payment Receipt</h2>
+                        <button class="btn btn-secondary btn-sm" onclick="loadPaymentPending()">🔄 Refresh</button>
+                    </div>
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>IPD Number</th>
+                                    <th>Patient Name</th>
+                                    <th>Insurance / TPA</th>
+                                    <th>Approved Amount</th>
+                                    <th>Received Amount</th>
+                                    <th>Remaining Balance</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="paymentTbody">
+                                <tr><td colspan="8" class="text-center text-muted" style="padding: 24px;">Loading pending payment cases...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Record Payment Modal -->
+    <div class="modal-overlay" id="paymentModal">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3>Record Payment (Bank Receipt)</h3>
+                <button class="close-btn" onclick="closePaymentModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-4 text-sm bg-info" style="background:#eff6ff; padding: 12px; border: 1px solid #bfdbfe; border-radius: 6px; color: #1e40af; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;">
+                    <div>
+                        <strong>Patient:</strong> <span id="modalPayPatientName">-</span> | 
+                        <strong>Approved:</strong> <span id="modalPayApproved" class="font-semibold">-</span> | 
+                        <strong>Balance:</strong> <span id="modalPayBalance" class="font-semibold text-danger">-</span>
+                    </div>
+                    <div>
+                        <strong>Discharged On:</strong> <span id="modalPayDisDate" class="font-semibold">-</span>
+                        <button type="button" id="btnEditDisDateInPay" style="background:#dbeafe; color:#1e40af; border:1px solid #93c5fd; border-radius:4px; padding:2px 8px; font-size:11px; margin-left:6px; cursor:pointer;" title="Click to update Discharge Date">&#9998; Change</button>
+                    </div>
+                </div>
+                <div class="grid2">
+                    <div class="field">
+                        <label class="req">Received Amount (INR)</label>
+                        <input type="number" id="payRecAmt" placeholder="0.00">
+                    </div>
+                    <div class="field">
+                        <label class="req">Date of Receiving</label>
+                        <input type="date" id="payDate">
+                    </div>
+                    <div class="field">
+                        <label>TDS (INR)</label>
+                        <input type="number" id="payTds" value="0" placeholder="0.00">
+                    </div>
+                    <div class="field">
+                        <label>Deduction (INR)</label>
+                        <input type="number" id="payDed" value="0" placeholder="0.00">
+                    </div>
+                </div>
+                <div class="field">
+                    <label class="req">UTR / Bank Transaction ID</label>
+                    <input type="text" id="payUtr" placeholder="e.g. UTR-HDFC-9918231">
+                </div>
+                <div class="field">
+                    <label>Remarks / Notes</label>
+                    <textarea id="payRemarks" rows="2" placeholder="Optional notes regarding this payment tranche"></textarea>
+                </div>
+                <div class="field" style="margin-top: 12px; padding: 12px; background: var(--surface-2); border-radius: 6px; border: 1px solid var(--border);">
+                    <label style="margin-bottom: 8px; display: block; color: var(--text-primary); font-weight: 600;">Require Reconsideration for Deductions?</label>
+                    <div style="display: flex; gap: 16px;">
+                        <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--text-primary);">
+                            <input type="radio" name="payRecon" value="YES"> Yes
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--text-primary);">
+                            <input type="radio" name="payRecon" value="NO" checked> No
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer" style="display:flex; justify-content:space-between;">
+                <div>
+                    <button class="btn btn-secondary" id="btnPaymentReconsideration" style="background-color: #f59e0b; color: white; border:none; display:none;">Initiate Reconsideration</button>
+                </div>
+                <div>
+                    <button class="btn btn-secondary" onclick="closePaymentModal()">Cancel</button>
+                    <button class="btn btn-primary" id="btnConfirmPayment">Save Payment Record</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/workflow.js"></script>
+    <script>
+        let selectedAdmissionId = null;
+        let selectedDischargeDate = null;
+        window.currentModalBalance = 0;
+        window.isManualDeduction = false;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadPaymentPending();
+
+            const recInput = document.getElementById('payRecAmt');
+            const tdsInput = document.getElementById('payTds');
+            const dedInput = document.getElementById('payDed');
+
+            function autoCalcDeduction() {
+                const balance = window.currentModalBalance || 0;
+                const rec = parseFloat(recInput.value) || 0;
+                const tds = parseFloat(tdsInput.value) || 0;
+                
+                const reconBtn = document.getElementById('btnPaymentReconsideration');
+                const saveBtn = document.getElementById('btnConfirmPayment');
+                const errorMsgDiv = document.getElementById('paymentErrorMsg');
+                
+                if (balance <= 0 && (rec > 0 || tds > 0)) {
+                    dedInput.value = '0.00';
+                    saveBtn.disabled = true;
+                    if(errorMsgDiv) {
+                        errorMsgDiv.textContent = 'Error: Balance is 0. No further payments can be recorded.';
+                        errorMsgDiv.style.display = 'block';
+                    }
+                    return;
+                }
+
+                let ded = balance - rec - tds;
+                
+                if (ded < 0) {
+                    saveBtn.disabled = true;
+                    reconBtn.style.display = 'none';
+                    dedInput.value = '0.00';
+                    if(errorMsgDiv) {
+                        errorMsgDiv.textContent = 'Error: Received + TDS cannot exceed the Billed/Approved Amount (₹' + balance + ').';
+                        errorMsgDiv.style.display = 'block';
+                    }
+                } else {
+                    saveBtn.disabled = false;
+                    dedInput.value = ded.toFixed(2);
+                    if(errorMsgDiv) errorMsgDiv.style.display = 'none';
+                    
+                    if (ded > 0) {
+                        reconBtn.style.display = 'inline-block';
+                    } else {
+                        reconBtn.style.display = 'none';
+                    }
+                }
+            }
+
+            recInput.addEventListener('input', autoCalcDeduction);
+            tdsInput.addEventListener('input', autoCalcDeduction);
+
+            document.getElementById('btnPaymentReconsideration').addEventListener('click', async () => {
+                const ded = parseFloat(document.getElementById('payDed').value) || 0;
+                if (ded <= 0) return;
+                
+                const reason = prompt('Initiating Reconsideration for Shortfall (₹' + ded + ').\nPlease enter a reason:');
+                if (!reason) return;
+                
+                try {
+                    const btn = document.getElementById('btnPaymentReconsideration');
+                    btn.disabled = true;
+                    btn.textContent = 'Initiating...';
+                    
+                    const res = await apiPost('/reconsideration/' + selectedAdmissionId, {
+                        reason: reason,
+                        amount_requested: ded,
+                        documents_submitted: 'Shortfall from Payment Entry',
+                        remarks: 'Auto-initiated from Payment Entry screen'
+                    });
+                    
+                    showToast('Claim moved to Reconsideration', 'success');
+                    closePaymentModal();
+                    await loadPaymentPending();
+                    if (typeof loadPendingBadges === 'function') loadPendingBadges();
+                    
+                    window.dispatchEvent(new CustomEvent('GlobalStatusUpdate', { detail: { admissionId: selectedAdmissionId, status: 'RECONSIDERATION_PENDING' } }));
+                } catch (err) {
+                    showToast('Failed to initiate reconsideration: ' + err.message, 'error');
+                } finally {
+                    const btn = document.getElementById('btnPaymentReconsideration');
+                    btn.disabled = false;
+                    btn.textContent = 'Initiate Reconsideration';
+                }
+            });
+
+            const btnEditDis = document.getElementById('btnEditDisDateInPay');
+            if (btnEditDis) {
+                btnEditDis.addEventListener('click', async () => {
+                    const currentDisplay = selectedDischargeDate ? formatDate(selectedDischargeDate) : '';
+                    const newDateStr = prompt('Update Actual Discharge Date (DD/MM/YYYY):', currentDisplay);
+                    if (!newDateStr) return;
+                    const normalized = parseAndNormalizeDate(newDateStr);
+                    if (!normalized) {
+                        showToast('Invalid date format. Please use DD/MM/YYYY or YYYY-MM-DD.', 'error');
+                        return;
+                    }
+                    try {
+                        await apiPut(`/discharge/${selectedAdmissionId}`, { discharge_date: normalized });
+                        selectedDischargeDate = normalized;
+                        const elDis = document.getElementById('modalPayDisDate');
+                        if (elDis) elDis.textContent = formatDate(normalized);
+                        const payDateInput = document.getElementById('payDate');
+                        if (payDateInput) payDateInput.min = normalized;
+                        showToast('✅ Discharge Date updated to ' + formatDate(normalized), 'success');
+                        await loadPaymentPending();
+                    } catch (err) {
+                        showToast('Failed to update Discharge Date: ' + err.message, 'error');
+                    }
+                });
+            }
+
+            document.getElementById('btnConfirmPayment').addEventListener('click', async () => {
+                const recAmt = parseFloat(document.getElementById('payRecAmt').value);
+                const tds = parseFloat(document.getElementById('payTds').value) || 0;
+                const ded = parseFloat(document.getElementById('payDed').value) || 0;
+                const date = document.getElementById('payDate').value;
+                const utr = document.getElementById('payUtr').value.trim();
+                const remarks = document.getElementById('payRemarks').value.trim();
+                const needsRecon = document.querySelector('input[name="payRecon"]:checked').value;
+
+                if (isNaN(recAmt) || recAmt < 0 || !date || !utr) {
+                    showToast('Please provide Received Amount, Receiving Date, and UTR number.', 'warning');
+                    return;
+                }
+
+                const targetBalance = window.currentModalBalance || 0;
+                if ((recAmt + tds + ded) > targetBalance && targetBalance >= 0) {
+                    alert('Total Received + TDS + Deduction amount (' + (recAmt + tds + ded) + ') cannot exceed the remaining balance (' + targetBalance + ').');
+                    return;
+                }
+
+                const normPayDate = parseAndNormalizeDate(date) || date;
+                const normDisDate = selectedDischargeDate ? (parseAndNormalizeDate(selectedDischargeDate) || selectedDischargeDate) : null;
+
+                if (normDisDate && normPayDate && normPayDate < normDisDate) {
+                    const confirmFix = confirm(`Receiving Date (${formatDate(date)}) cannot be earlier than Discharge Date (${formatDate(selectedDischargeDate)}).\n\nWould you like to correct the Discharge Date to ${formatDate(date)} now?`);
+                    if (confirmFix) {
+                        try {
+                            await apiPut(`/discharge/${selectedAdmissionId}`, { discharge_date: normPayDate });
+                            selectedDischargeDate = normPayDate;
+                            const elDisDate = document.getElementById('modalPayDisDate');
+                            if (elDisDate) elDisDate.textContent = formatDate(normPayDate);
+                            showToast(`Discharge Date corrected to ${formatDate(normPayDate)}`, 'info');
+                        } catch (err) {
+                            showToast('Failed to update Discharge Date: ' + err.message, 'error');
+                            return;
+                        }
+                    } else {
+                        showToast(`Receiving Date (${formatDate(date)}) cannot be earlier than Discharge Date (${formatDate(selectedDischargeDate)}).`, 'error');
+                        return;
+                    }
+                }
+
+                const btn = document.getElementById('btnConfirmPayment');
+                btn.disabled = true;
+                btn.textContent = 'Saving...';
+
+                try {
+                    await apiPost(`/payment/${selectedAdmissionId}`, {
+                        received_amount: recAmt,
+                        tds,
+                        deduction: ded,
+                        payment_date: date,
+                        utr_number: utr,
+                        remarks,
+                        needs_reconsideration: needsRecon
+                    });
+                    showToast('✅ Payment recorded successfully!', 'success');
+                    closePaymentModal();
+                    await loadPaymentPending();
+                    if (typeof loadPendingBadges === 'function') loadPendingBadges();
+                } catch (err) {
+                    // Check if backend blocked due to workflow sequence
+                    if (err && err.payload && err.payload.workflowBlocked && typeof WorkflowGuard !== 'undefined') {
+                        closePaymentModal();
+                        WorkflowGuard.checkFromApiError(err.payload, selectedAdmissionId);
+                    } else {
+                        showToast('Failed to save payment: ' + err.message, 'error');
+                    }
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Save Payment Record';
+                }
+            });
+        });
+
+        let allItems = [];
+        let currentPage = 1;
+        let itemsPerPage = 10;
+
+        async function loadPaymentPending() {
+            const tbody = document.getElementById('paymentTbody');
+            try {
+                const res = await apiGet('/payment/pending');
+                allItems = (res && res.data) ? res.data : [];
+                currentPage = 1;
+                renderPaymentTable();
+
+                const urlParams = new URLSearchParams(window.location.search);
+                    window.history.replaceState({}, document.title, window.location.pathname);
+                const openId = urlParams.get('openId');
+                if (openId) {
+                    const target = allItems.find(a => a.admission_id === openId);
+                    if (target) {
+                        openPaymentModal(target.admission_id, `${target.first_name} ${target.last_name || ''}`.trim(), target.approved_amount || 0, target.remaining_amount || 0, target.discharge_date);
+                    } else {
+                        apiGet(`/admissions/${openId}`).then(aRes => {
+                            if (aRes && aRes.data) {
+                                const a = aRes.data;
+                                const approved = (a.settlement && a.settlement.approved_amount) ? a.settlement.approved_amount : 0;
+                                let received = 0;
+                                if (a.payments) {
+                                    a.payments.forEach(p => { received += (p.received_amount || 0) + (p.tds || 0) + (p.deduction || 0); });
+                                }
+                                const remaining = Math.max(0, approved - received);
+                                const disDate = a.discharge ? a.discharge.discharge_date : '';
+                                openPaymentModal(openId, `${a.patient.first_name} ${a.patient.last_name || ''}`.trim(), approved, remaining, disDate);
+                            }
+                        }).catch(()=>{});
+                    }
+                }
+
+            } catch (err) {
+                console.error('Failed to load payment pending list:', err);
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center text-danger" style="padding: 24px;">Error loading pending payments.</td></tr>';
+            }
+        }
+
+        function handlePaymentClick(admId) {
+            const t = allItems.find(a => a.admission_id === admId);
+            if (!t) return;
+            const patName = (t.first_name + ' ' + (t.last_name || '')).trim() + (t.ipd_number ? ' (' + t.ipd_number + ')' : '');
+            const targetAmt = t.approved_amount > 0 ? t.approved_amount : t.bill_amount;
+            openPaymentModal(t.admission_id, patName, targetAmt, t.remaining_amount || 0, t.discharge_date);
+        }
+        window.handlePaymentClick = handlePaymentClick;
+
+        function renderPaymentTable() {
+            const tbody = document.getElementById('paymentTbody');
+            const total = allItems.length;
+
+            if (total === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted" style="padding: 24px;">No cases currently pending payment.</td></tr>';
+                if (window.renderPaginationControls) {
+                    window.renderPaginationControls('paymentPagination', { total: 0, page: 1, limit: itemsPerPage, totalPages: 1, showingStart: 0, showingEnd: 0 }, null, null);
+                }
+                return;
+            }
+
+            const totalPages = Math.ceil(total / itemsPerPage);
+            if (currentPage > totalPages) currentPage = totalPages;
+            if (currentPage < 1) currentPage = 1;
+
+            const startIndex = (currentPage - 1) * itemsPerPage;
+            const endIndex = Math.min(startIndex + itemsPerPage, total);
+            const pageItems = allItems.slice(startIndex, endIndex);
+
+            tbody.innerHTML = pageItems.map(adm => {
+                const isComplete = adm.current_status === 'PAYMENT_RECEIVED' || adm.remaining_amount <= 0;
+                const rowClass = isComplete ? 'row-green' : 'row-yellow';
+                const target = adm.approved_amount > 0 ? adm.approved_amount : adm.bill_amount;
+
+                return `
+                    <tr class="${rowClass}">
+                        <td class="font-mono font-semibold" style="${adm.ipd_number && String(adm.ipd_number).startsWith('TEM.IPD') ? 'color: #ef4444;' : ''}">${adm.ipd_number || '-'} ${adm.ipd_number && String(adm.ipd_number).startsWith('TEM.IPD') ? '<button title="Update Permanent IPD" style="background:none; border:none; cursor:pointer; font-size:14px; margin-left:5px; padding: 2px;" onclick="event.stopPropagation(); window.openUpdateIpdModal(\'' + adm.admission_id + '\', \'' + adm.ipd_number + '\')">&#9998;</button>' : ''}</td>
+                        <td><a href="patient-folder.html?id=${adm.admission_id}" class="font-semibold text-primary" style="text-decoration:none;">${adm.first_name} ${adm.last_name || ''}</a></td>
+                        <td>${adm.insurer_name || '-'}</td>
+                        <td class="font-semibold">${formatINR(target)}</td>
+                        <td class="text-success font-semibold">
+                            ${formatINR(adm.received_amount)}
+                            ${adm.total_tds > 0 ? '<br><small class="text-muted">+' + formatINR(adm.total_tds) + ' TDS</small>' : ''}
+                        </td>
+                        <td class="${adm.remaining_amount > 0 ? 'text-danger font-semibold' : 'text-muted'}">${formatINR(adm.remaining_amount)}</td>
+                        <td><span class="badge ${isComplete ? 'badge-success' : 'badge-warning'}">${adm.current_status}</span></td>
+                        <td>
+                            ${isComplete ? '<span class="text-muted italic text-sm">No Pending Task</span>' : `<button class="btn btn-sm btn-primary" onclick="handlePaymentClick('${adm.admission_id}')">&#9998;  Add Payment</button>`}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            if (window.renderPaginationControls) {
+                window.renderPaginationControls('paymentPagination', { 
+                    total, 
+                    page: currentPage, 
+                    limit: itemsPerPage, 
+                    totalPages, 
+                    showingStart: startIndex + 1, 
+                    showingEnd: endIndex 
+                }, (newPage) => {
+                    currentPage = newPage;
+                    renderPaymentTable();
+                }, (newLimit) => {
+                    itemsPerPage = newLimit;
+                    currentPage = 1;
+                    renderPaymentTable();
+                });
+            }
+        }
+
+        async function openPaymentModal(admId, patName, targetAmt, remainingAmt, dischargeDate) {
+            // WORKFLOW GUARD: Check if Payment (Step 5) is allowed before opening modal
+            if (typeof WorkflowGuard !== 'undefined') {
+                const canProceed = await WorkflowGuard.check(admId, 5);
+                if (!canProceed) return; // Guard already showed popup
+            }
+
+            selectedAdmissionId = admId;
+            selectedDischargeDate = dischargeDate || null;
+            window.currentModalBalance = remainingAmt;
+            window.isManualDeduction = false;
+            
+            document.getElementById('modalPayPatientName').textContent = patName;
+            document.getElementById('modalPayApproved').textContent = formatINR(targetAmt);
+            document.getElementById('modalPayBalance').textContent = formatINR(remainingAmt);
+            document.getElementById('payRecAmt').value = remainingAmt > 0 ? remainingAmt : '';
+            
+            const elDis = document.getElementById('modalPayDisDate');
+            if (elDis) elDis.textContent = formatDate(dischargeDate);
+
+            const payDateInput = document.getElementById('payDate');
+            payDateInput.value = new Date().toISOString().split('T')[0];
+            const normDis = parseAndNormalizeDate(dischargeDate);
+            if (normDis) {
+                payDateInput.min = normDis;
+            } else {
+                payDateInput.removeAttribute('min');
+            }
+
+            document.getElementById('payTds').value = '0';
+            document.getElementById('payDed').value = '0';
+            document.getElementById('payUtr').value = '';
+            document.getElementById('payRemarks').value = '';
+            document.getElementById('paymentModal').classList.add('active');
+        }
+
+        function closePaymentModal() {
+            document.getElementById('paymentModal').classList.remove('active');
+        }
+
+        window.openPaymentModal = openPaymentModal;
+        window.closePaymentModal = closePaymentModal;
+        window.loadPaymentPending = loadPaymentPending;
+    </script>
+</body>
+</html>
+
+
+
+
+

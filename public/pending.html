@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pending Actions - TPA Mitra</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header"><div style="display:flex; flex-direction:column; align-items:center;"><img src="/images/tpa-mitra-logo.png" alt="TPA Mitra" class="logo" style="height:36px; width:auto;"><div style="font-size:0.55rem; letter-spacing:2px; opacity:0.7; color:#fff; margin-top:2px; font-weight:600;">TPA &bull; HOSPITAL &bull; INSURANCE</div></div></div>
+            <nav class="sidebar-nav"></nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="header-bar">
+                <div class="header-title">Pending Workflow Overview</div>
+                <div class="header-user">
+                    <span id="header-user-name" class="font-semibold"></span>
+                    <button class="btn btn-ghost btn-sm" id="logout-btn">Logout</button>
+                </div>
+            </header>
+
+            <div class="content-area">
+                <div class="grid4 mb-4">
+                    <div class="pending-card card-amber" onclick="location.href='discharge.html'">
+                        <div><h3>Discharge Pending</h3></div><div class="count" id="pend-discharge">0</div>
+                    </div>
+                    <div class="pending-card card-amber" onclick="location.href='settlement.html'">
+                        <div><h3>Settlement Pending</h3></div><div class="count" id="pend-settlement">0</div>
+                    </div>
+                    <div class="pending-card card-red" onclick="location.href='payment.html'">
+                        <div><h3>Payment Pending</h3></div><div class="count" id="pend-payment">0</div>
+                    </div>
+                    <div class="pending-card card-orange" onclick="location.href='reconsideration.html'">
+                        <div><h3>Reconsideration</h3></div><div class="count" id="pend-reconsideration">0</div>
+                    </div>
+                </div>
+
+                <div class="card mt-4">
+                    <div class="card-head flex-between">
+                        <h2>All Active Pending Tasks Across Categories</h2>
+                        <button class="btn btn-secondary btn-sm" onclick="loadAllPending()">🔄 Refresh</button>
+                    </div>
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>IPD Number</th>
+                                    <th>Patient Name</th>
+                                    <th>Insurance / TPA</th>
+                                    <th>Category</th>
+                                    <th>Admission Date</th>
+                                    <th>Current Status</th>
+                                    <th>Action Required</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="allPendingTbody">
+                                <tr><td colspan="8" class="text-center text-muted" style="padding: 24px;">Loading pending workflow actions...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="paginationControls" style="display: none; justify-content: space-between; align-items: center; margin-top: 1rem; padding: 0.5rem 1rem; background: var(--bg-card); border-radius: 8px; border: 1px solid var(--border-color);">
+                        <div style="font-size: 0.875rem; color: var(--text-muted);" id="pageInfo">Showing 0-0 of 0</div>
+                        <div style="display: flex; gap: 0.5rem;">
+                            <button id="prevPageBtn" class="btn btn-sm btn-ghost" style="padding: 0.25rem 0.75rem;" disabled>Previous</button>
+                            <button id="nextPageBtn" class="btn btn-sm btn-ghost" style="padding: 0.25rem 0.75rem;">Next</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            loadAllPending();
+        });
+
+        async function loadAllPending() {
+            const tbody = document.getElementById('allPendingTbody');
+            try {
+                // 1. Fetch pending counters
+                const countRes = await apiGet('/reports/pending-counters');
+                if (countRes && countRes.data) {
+                    const c = countRes.data;
+                    document.getElementById('pend-discharge').textContent = c.discharge || 0;
+                    document.getElementById('pend-settlement').textContent = c.settlement || 0;
+                    document.getElementById('pend-payment').textContent = c.payment || 0;
+                    document.getElementById('pend-reconsideration').textContent = c.reconsideration || 0;
+                }
+
+                // 2. Fetch pending cases from respective endpoints concurrently
+                const [disRes, setRes, payRes, recRes] = await Promise.all([
+                    apiGet('/discharge/pending').catch(() => ({ data: [] })),
+                    apiGet('/settlement/pending').catch(() => ({ data: [] })),
+                    apiGet('/payment/pending').catch(() => ({ data: [] })),
+                    apiGet('/reconsideration/pending').catch(() => ({ data: [] }))
+                ]);
+
+                const items = [];
+
+                (disRes.data || []).forEach(d => {
+                    items.push({
+                        admission_id: d.admission_id,
+                        ipd: d.ipd_number,
+                        name: `${d.first_name} ${d.last_name || ''}`,
+                        insurer: d.insurer_name || '-',
+                        category: 'DISCHARGE',
+                        categoryBadge: 'badge-warning',
+                        admDate: d.admission_date,
+                        status: d.current_status,
+                        actionReq: 'Process Final Bill & Discharge Summary',
+                        btnLabel: 'Discharge',
+                        targetUrl: 'discharge.html'
+                    });
+                });
+
+                (setRes.data || []).forEach(s => {
+                    items.push({
+                        admission_id: s.admission_id,
+                        ipd: s.ipd_number,
+                        name: `${s.first_name} ${s.last_name || ''}`,
+                        insurer: s.insurer_name || '-',
+                        category: 'SETTLEMENT',
+                        categoryBadge: 'badge-warning',
+                        admDate: s.admission_date,
+                        status: s.current_status,
+                        actionReq: 'Submit Approval & Physical Papers',
+                        btnLabel: 'Settlement',
+                        targetUrl: 'settlement.html'
+                    });
+                });
+
+                (payRes.data || []).forEach(p => {
+                    items.push({
+                        admission_id: p.admission_id,
+                        ipd: p.ipd_number,
+                        name: `${p.first_name} ${p.last_name || ''}`,
+                        insurer: p.insurer_name || '-',
+                        category: 'PAYMENT',
+                        categoryBadge: 'badge-danger',
+                        admDate: p.admission_date,
+                        status: p.current_status,
+                        actionReq: `Record Bank Receipt (Balance: ${formatINR(p.remaining_amount)})`,
+                        btnLabel: 'Record Payment',
+                        targetUrl: 'payment.html'
+                    });
+                });
+
+                (recRes.data || []).forEach(r => {
+                    items.push({
+                        admission_id: r.admission_id,
+                        ipd: r.ipd_number,
+                        name: `${r.first_name} ${r.last_name || ''}`,
+                        insurer: r.insurer_name || '-',
+                        category: 'RECONSIDERATION',
+                        categoryBadge: 'badge-warning',
+                        admDate: r.created_date,
+                        status: r.current_status || 'RECONSIDERATION_PENDING',
+                        actionReq: `Resolve Dispute: ${r.reason}`,
+                        btnLabel: 'Resolve Recon',
+                        targetUrl: 'reconsideration.html'
+                    });
+                });
+
+                if (items.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted" style="padding: 24px;">&#9888; All queues clear! No pending tasks require action.</td></tr>';
+                    if (window.renderPaginationControls) {
+                        window.renderPaginationControls('pendingPagination', { total: 0, page: 1, limit: window.itemsPerPage, totalPages: 1, showingStart: 0, showingEnd: 0 }, null, null);
+                    }
+                    return;
+                }
+
+                // Sorting globally by date (oldest first)
+                items.sort((a, b) => new Date(a.admDate) - new Date(b.admDate));
+
+                window.allPendingItems = items;
+                window.currentPage = 1;
+                window.itemsPerPage = 10;
+                renderPendingTable();
+
+            } catch (err) {
+                console.error('Failed to load pending queue:', err);
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center text-danger" style="padding: 24px;">Error loading pending workflow queues.</td></tr>';
+            }
+        }
+    
+        function renderPendingTable() {
+            const tbody = document.getElementById('allPendingTbody');
+            const items = window.allPendingItems || [];
+            
+            const total = items.length;
+            const totalPages = Math.ceil(total / window.itemsPerPage);
+            if (window.currentPage > totalPages) window.currentPage = totalPages;
+            if (window.currentPage < 1) window.currentPage = 1;
+
+            const startIndex = (window.currentPage - 1) * window.itemsPerPage;
+            const endIndex = Math.min(startIndex + window.itemsPerPage, total);
+            const pageItems = items.slice(startIndex, endIndex);
+
+            tbody.innerHTML = pageItems.map(item => `
+                <tr onclick="handlePendingAction('${item.category}', '${item.admission_id}', '${item.targetUrl}')" style="cursor:pointer">
+                    <td class="font-mono font-semibold" style="${item.ipd && String(item.ipd).startsWith('TEM.IPD') ? 'color: #ef4444;' : ''}">${item.ipd || '-'} ${item.ipd && String(item.ipd).startsWith('TEM.IPD') ? `<button title="Update Permanent IPD" style="background:none; border:none; cursor:pointer; font-size:14px; margin-left:5px; padding: 2px;" onclick="event.stopPropagation(); window.openUpdateIpdModal('${item.admission_id}', '${item.ipd}')">&#9998;</button>` : ''}</td>
+                    <td class="font-semibold text-primary">${item.name}</td>
+                    <td>${item.insurer}</td>
+                    <td><span class="badge ${item.categoryBadge}">${item.category}</span></td>
+                    <td>${formatDate(item.admDate)}</td>
+                    <td><span class="badge badge-secondary">${item.status}</span></td>
+                    <td class="text-sm font-semibold">${item.actionReq}</td>
+                    <td>
+                        <button class="btn btn-sm btn-primary" onclick="event.stopPropagation(); handlePendingAction('${item.category}', '${item.admission_id}', '${item.targetUrl}')">${item.btnLabel}</button>
+                    </td>
+                </tr>
+            `).join('');
+
+            if (window.renderPaginationControls) {
+                window.renderPaginationControls('pendingPagination', { 
+                    total, 
+                    page: window.currentPage, 
+                    limit: window.itemsPerPage, 
+                    totalPages, 
+                    showingStart: startIndex + 1, 
+                    showingEnd: endIndex 
+                }, (newPage) => {
+                    window.currentPage = newPage;
+                    renderPendingTable();
+                }, (newLimit) => {
+                    window.itemsPerPage = newLimit;
+                    window.currentPage = 1;
+                    renderPendingTable();
+                });
+            }
+        }
+
+        async function handlePendingAction(category, admissionId, targetUrl) {
+            if (category === 'DISCHARGE') {
+                const answer = await showQuestionConfirm('Have you uploaded the needful papers?', {
+                    title: 'Discharge Confirmation',
+                    yesLabel: 'YES',
+                    noLabel: 'NO'
+                });
+                if (answer === 'YES') {
+                    window.location.href = `discharge.html?openId=${encodeURIComponent(admissionId)}`;
+                } else if (answer === 'NO') {
+                    window.location.href = `patient-folder.html?id=${encodeURIComponent(admissionId)}&action=discharge`;
+                }
+                return;
+            }
+
+            if (category === 'SETTLEMENT') {
+                const answer = await showQuestionConfirm('Have you uploaded the needful papers?', {
+                    title: 'Settlement Confirmation',
+                    yesLabel: 'YES',
+                    noLabel: 'NO'
+                });
+                if (answer === 'YES') {
+                    window.location.href = `settlement.html?openId=${encodeURIComponent(admissionId)}`;
+                } else if (answer === 'NO') {
+                    window.location.href = `patient-folder.html?id=${encodeURIComponent(admissionId)}&action=settlement`;
+                }
+                return;
+            }
+
+            if (category === 'PAYMENT' && targetUrl === 'payment.html') {
+                window.location.href = `payment.html?openId=${encodeURIComponent(admissionId)}`;
+                return;
+            }
+
+            window.location.href = targetUrl;
+        }
+        window.handlePendingAction = handlePendingAction;
+    </script>
+</body>
+</html>

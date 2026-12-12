@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patient Folder - TPA Mitra</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+    <style>
+        .folder-layout { display: flex; gap: 24px; min-height: 500px; }
+        .folder-sidebar { width: 320px; flex-shrink: 0; display: flex; flex-direction: column; gap: 16px; }
+        .folder-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+        .info-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px; }
+        .info-row { display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 13px; }
+        .info-label { color: var(--text-secondary); }
+        .info-value { font-weight: 600; text-align: right; }
+    </style>
+<script>window.onerror = function(msg, url, lineNo, columnNo, error) { console.error('JS ERROR: ' + msg + ' Line: ' + lineNo); return false; };</script>
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar"><div class="sidebar-header"><div style="display:flex; flex-direction:column; align-items:center;"><img src="/images/tpa-mitra-logo.png" alt="TPA Mitra" class="logo" style="height:36px; width:auto;"><div style="font-size:0.55rem; letter-spacing:2px; opacity:0.7; color:#fff; margin-top:2px; font-weight:600;">TPA &bull; HOSPITAL &bull; INSURANCE</div></div></div><nav class="sidebar-nav"></nav></aside>
+        
+        <main class="main-content">
+            <header class="header-bar">
+                <div class="header-title flex align-center gap-2">
+                    <span class="text-muted text-sm" onclick="location.href='dashboard.html'" style="cursor:pointer;">Dashboard &gt; </span> Patient Master Record
+                </div>
+                <div class="header-user"><span id="header-user-name" class="font-semibold"></span><button class="btn btn-ghost btn-sm" id="logout-btn">Logout</button></div>
+            </header>
+            
+            <div class="content-area" style="display: flex; flex-direction: column;">
+                
+                <div class="flex-between mb-4">
+                    <div>
+                        <h1 class="text-xl font-bold" id="pf-name">Loading Patient...</h1>
+                        <div class="flex gap-4 mt-2 text-sm">
+                            <div>UHID: <span class="font-mono font-semibold" id="pf-uhid">-</span></div>
+                            <div>IPD: <span class="font-mono font-semibold" id="pf-ipd">-</span></div>
+                            <div>Insurance / TPA: <span class="font-semibold text-primary" id="pf-ins">-</span></div>
+                            <div id="pf-portal-wrap" style="display:none;">🌐 Portal: <span id="pf-portal"></span></div>
+                            <div>Policy No: <span class="font-mono text-muted" id="pf-policy">-</span></div>
+                        </div>
+                    </div>
+                    <div class="flex gap-2 align-center">
+                        <button class="btn btn-success font-semibold" id="btnWorkflowNext" style="display: none; padding: 8px 18px; font-size: 14px; box-shadow: 0 2px 4px rgba(0,0,0,0.15);">NEXT ➡️</button>
+                        <button class="btn btn-primary btn-sm" id="btnGeneratePreAuth">📄 EDIT PREAUTH</button>
+                        <span class="badge text-base" style="padding: 8px 14px;" id="pf-status">-</span>
+                    </div>
+                </div>
+
+                <!-- Workflow Stepper -->
+                <div class="stepper mb-4" id="workflowStepper">
+                    <div class="step" id="step-ADMITTED">Admission</div><div class="step-separator"></div>
+                    <div class="step" id="step-PREAUTH">Pre-Auth</div><div class="step-separator"></div>
+                    <div class="step" id="step-ACTIVE">Active Care</div><div class="step-separator"></div>
+                    <div class="step" id="step-DISCHARGE">Discharge</div><div class="step-separator"></div>
+                    <div class="step" id="step-SETTLEMENT">Settlement</div><div class="step-separator"></div>
+                    <div class="step" id="step-PAYMENT">Payment</div><div class="step-separator"></div>
+                    <div class="step" id="step-CLOSED">Closed</div>
+                </div>
+
+                <div class="folder-layout">
+                    <!-- Left Sidebar (Stats & Contact) -->
+                    <div class="folder-sidebar">
+                        <div class="info-card">
+                            <h3 class="font-semibold mb-4 border-b pb-2">Financial Summary</h3>
+                            <div class="info-row"><span class="info-label">Admitted On</span><span class="info-value" id="side-adm-date">-</span></div>
+                            <div class="info-row"><span class="info-label">Discharged On</span><span class="info-value"><span id="side-dis-date">-</span> <button type="button" id="btnEditDisDateSidebar" title="Edit Actual Discharge Date" style="display:none; background:none; border:none; cursor:pointer; color:#2563eb; font-size:12px; margin-left:4px;">&#9998;</button></span></div>
+                            <div class="info-row"><span class="info-label">Expected Total</span><span class="info-value" id="side-exp-total">₹0</span></div>
+                            <div class="info-row"><span class="info-label">Final Bill</span><span class="info-value" id="side-final-bill">₹0</span></div>
+                            <div class="info-row"><span class="info-label">Approved Amount</span><span class="info-value text-success" id="side-approved">₹0</span></div>
+                            <div class="info-row"><span class="info-label">Total Received</span><span class="info-value text-success" id="side-received">₹0</span></div>
+                            <div class="info-row"><span class="info-label">Remaining Balance</span><span class="info-value text-danger" id="side-remaining">₹0</span></div>
+                        </div>
+
+                        <div class="info-card">
+                            <h3 class="font-semibold mb-4 border-b pb-2">Contact Details</h3>
+                            <div class="info-row"><span class="info-label">Patient Phone</span><span class="info-value font-mono" id="side-pat-contact">-</span></div>
+                            <div class="info-row"><span class="info-label">Attendant</span><span class="info-value" id="side-att-name">-</span></div>
+                            <div class="info-row"><span class="info-label">Attendant Phone</span><span class="info-value font-mono" id="side-att-contact">-</span></div>
+                            <div class="info-row"><span class="info-label">Card ID</span><span class="info-value font-mono" id="side-card-id">-</span></div>
+                        </div>
+
+                        <div class="info-card" id="side-tpa-card" style="display: none;">
+                            <h3 class="font-semibold mb-3 border-b pb-2 flex-between">
+                                <span>🌐 TPA Portal &amp; Desk</span>
+                                <button type="button" class="btn btn-sm btn-secondary" onclick="initiatePortalSubmission()" style="padding: 2px 8px; font-size: 11px;">Launch ↗</button>
+                            </h3>
+                            <div class="info-row"><span class="info-label">TPA / Insurer</span><span class="info-value font-semibold" id="side-tpa-name">-</span></div>
+                            <div class="info-row"><span class="info-label">Portal URL / IP</span><span class="info-value font-mono text-xs" id="side-tpa-portal" style="word-break: break-all;">-</span></div>
+                            <div class="info-row"><span class="info-label">Desk Email</span><span class="info-value font-mono text-xs" id="side-tpa-email" style="word-break: break-all;">-</span></div>
+                            <div class="info-row" id="side-tpa-notes-row" style="display:none;"><span class="info-label">Notes</span><span class="info-value text-xs text-muted" id="side-tpa-notes">-</span></div>
+                        </div>
+                    </div>
+
+                    <!-- Main Tab Area -->
+                    <div class="folder-main">
+                        <div class="tabs">
+                            <div class="tab-item active" data-target="tab-overview">Overview</div>
+                            <div class="tab-item" data-target="tab-docs">Documents &amp; Email Helper</div>
+                            <div class="tab-item" data-target="tab-payment">Payments History</div>
+                            <div class="tab-item" data-target="tab-reconsideration">Reconsideration</div>
+                            <div class="tab-item" data-target="tab-ai" style="color: #10b981; font-weight: bold;">&#10024; AI Processing</div>
+                        </div>
+
+                        <div class="card" style="flex: 1; overflow-y: auto;">
+                            <!-- OVERVIEW TAB -->
+                            <div class="tab-content active p-4" id="tab-overview" style="padding: 20px;">
+                                <h3 class="section-lbl" style="margin-top:0;">Clinical &amp; Medical Details</h3>
+                                <div class="grid3 mb-4">
+                                    <div><div class="text-sm text-muted">Diagnosis</div><div class="font-semibold" id="det-diag">-</div></div>
+                                    <div><div class="text-sm text-muted">Treatment Line</div><div class="font-semibold" id="det-treat">-</div></div>
+                                    <div><div class="text-sm text-muted">ICD-10 Code</div><div class="font-mono font-semibold" id="det-icd">-</div></div>
+                                    <div><div class="text-sm text-muted">Treating Doctor</div><div class="font-semibold" id="det-doc">-</div></div>
+                                    <div><div class="text-sm text-muted">Doctor Reg. No.</div><div class="font-mono" id="det-doc-reg">-</div></div>
+                                    <div><div class="text-sm text-muted">Room Type</div><div class="font-semibold" id="det-room">-</div></div>
+                                </div>
+
+                                <h3 class="section-lbl">Expected Costs Breakdown</h3>
+                                <div class="grid4 mb-4" id="costBreakdownGrid">
+                                    <!-- Populated by JS -->
+                                </div>
+                            </div>
+
+                            <!-- DOCUMENTS TAB (EMAIL HELPER) -->
+                            
+<div class="tab-content" id="tab-docs" style="padding: 20px;">
+                                <div class="flex-between mb-4 pb-4" style="border-bottom: 1px solid var(--border);">
+                                    <div class="flex gap-2">
+                                        <button class="btn btn-secondary" id="btnOpenFolder">📂 Open Local Folder</button>
+                                        <button class="btn btn-secondary" id="btnCopyPaths" disabled>📋 Copy File Paths</button>
+                                        <button class="btn btn-primary" id="btnPrepareEmail" disabled>📤 Submit to TPA (Email/Portal)</button>
+                                        <button class="btn btn-secondary" id="btnDirectPortal" onclick="initiatePortalSubmission()" style="display:none; background:#2563eb; color:#fff; border-color:#1d4ed8;">🌐 Open TPA Portal</button>
+                                    </div>
+                                    <button class="btn btn-primary" id="btnUploadDoc">➕ Upload Document</button>
+                                </div>
+
+                                <div class="table-wrapper">
+                                    <table class="data-table" id="docTable">
+                                        <thead>
+                                            <tr>
+                                                <th style="width: 40px;"><input type="checkbox" id="selectAllDocs"></th>
+                                                <th>Document Name</th>
+                                                <th>Category</th>
+                                                <th>Upload Date</th>
+                                                <th>File Size</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="docTbody">
+                                            <tr><td colspan="6" class="text-center text-muted" style="padding: 24px;">Loading documents...</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+    <div class="card mt-4 p-4">
+        <h3>Communication History</h3>
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Mode</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="historyTbody">
+            </tbody>
+        </table>
+    </div>
+                            </div>
+
+                            <!-- PAYMENTS TAB -->
+                            <div class="tab-content" id="tab-payment" style="padding: 20px;">
+                                <div class="flex-between mb-4">
+                                    <h3 class="section-lbl" style="margin:0;">Payment History &amp; Settlements</h3>
+                                    <button class="btn btn-primary btn-sm" id="btnAddPaymentBtn">➕ Record Payment</button>
+                                </div>
+                                <div class="table-wrapper">
+                                    <table class="data-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Payment Date</th>
+                                                <th>Received Amount</th>
+                                                <th>TDS</th>
+                                                <th>Deduction</th>
+                                                <th>UTR / Trans. ID</th>
+                                                <th>Remarks</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="payTbody">
+                                            <tr><td colspan="6" class="text-center text-muted">No payments recorded yet.</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- RECONSIDERATION TAB -->
+                            <div class="tab-content" id="tab-reconsideration" style="padding: 20px;">
+                                <div class="flex-between mb-4">
+                                    <h3 class="section-lbl" style="margin:0;">Reconsideration Logs</h3>
+                                    <button class="btn btn-primary btn-sm" id="btnNewReconBtn">➕ Initiate Reconsideration</button>
+                                </div>
+                                <div class="table-wrapper">
+                                    <table class="data-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Initiated Date</th>
+                                                <th>Reason</th>
+                                                <th>Amount Requested</th>
+                                                <th>Status</th>
+                                                <th>Amount Approved</th>
+                                                <th>Resolution Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="reconTbody">
+                                            <tr><td colspan="6" class="text-center text-muted">No reconsideration tasks for this patient.</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                            </div>
+
+<!-- AI PROCESSING TAB -->
+                            <div class="tab-content" id="tab-ai" style="padding: 20px;">
+                                <div class="mb-4" style="background:#ecfdf5; padding: 15px; border: 1px solid #a7f3d0; border-radius: 8px;">
+                                    <h3 style="color: #047857; margin-top:0;">&#10024; AI Document Studio</h3>
+                                    <p class="text-sm" style="color: #065f46;">Select source documents from this patient's folder and ask AI to generate a draft document. The draft will be saved back into this folder.</p>
+                                </div>
+
+                                <div class="grid2 mb-4">
+                                    <div class="field">
+                                        <label class="req">Select AI Task</label>
+                                        <select id="aiTaskSelect">
+                                            <option value="">-- Choose Task --</option>
+                                            <option value="Query Reply">Query Reply</option>
+                                            <option value="Discharge Summary">Discharge Summary</option>
+                                            <option value="Final Bill">Final Bill Suggestion</option>
+                                            <option value="Preauth Review">Preauth Review</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="field mb-4">
+                                    <label>Select Source Documents (for context)</label>
+                                    <div id="aiDocumentSelector" style="background: var(--surface-2); padding: 15px; border-radius: 6px; border: 1px solid var(--border); max-height: 200px; overflow-y: auto;">
+                                        <!-- Checkboxes will be populated here -->
+                                        <p class="text-sm text-muted">Loading documents...</p>
+                                    </div>
+                                </div>
+
+                                <button class="btn btn-primary" id="btnGenerateAi" style="background: #10b981; border-color: #10b981; width: 100%; padding: 10px; font-size: 15px; margin-top: 15px;">
+                                    Generate AI Draft
+                                </button>
+
+                                <!-- AI Result Area -->
+                                <div id="aiResultArea" style="display: none; margin-top: 25px;">
+                                    <h4 style="margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;">
+                                        <span>Generated Draft <span class="badge badge-warning text-sm">Needs Operator Review</span></span>
+                                        <span class="text-sm text-muted">AI-generated content is <span style="background: #fef08a; padding: 2px 6px; border-radius: 4px; color: #000;">highlighted</span></span>
+                                    </h4>
+                                    <div id="aiDraftEditor" contenteditable="true" style="border: 1px solid var(--border); border-radius: 6px; padding: 15px; min-height: 300px; background: white; line-height: 1.6; font-size: 14px;">
+                                    </div>
+                                    <div style="margin-top: 15px; text-align: right;">
+                                        <button class="btn btn-secondary" id="btnDiscardAi">Discard</button>
+                                        <button class="btn btn-primary" id="btnSaveAiDraft">Save to Patient Folder</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div> <!-- end card -->
+                    </div> <!-- end folder-main -->
+                </div> <!-- end layout-grid -->
+            </main>
+        </div> <!-- end content-area -->
+    </div> <!-- end app-container -->
+
+
+<!-- Modals -->
+<div class="modal-overlay" id="submitTpaModal">
+        <div class="modal-dialog" style="max-width: 520px;">
+            <div class="modal-header">
+                <h3>Submit Claim to TPA / Insurer</h3>
+                <button class="close-btn" onclick="closeSubmitTpaModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="field">
+                    <label class="req">Communication / Submission Type</label>
+                    <select id="submitCommType" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 6px;">
+                        <option value="PREAUTH">Pre-Authorization Request</option>
+                        <option value="QUERY">Query Reply / Deficiency Documents</option>
+                        <option value="ENHANCEMENT">Enhancement Request</option>
+                        <option value="DISCHARGE">Discharge / Final Settlement</option>
+                        <option value="RECONSIDERATION">Reconsideration / Grievance</option>
+                    </select>
+                </div>
+
+                <div id="portalInfoBanner" class="mb-4 text-sm" style="display: none; background: #eff6ff; padding: 12px; border: 1px solid #3b82f6; border-radius: 6px; color: #1e40af;">
+                    <strong>🌐 Insurer Portal / IP Available:</strong>
+                    <div id="portalUrlDisplay" class="font-mono text-xs mt-1" style="word-break: break-all;"></div>
+                </div>
+
+                <div class="flex flex-col gap-3 mt-4">
+                    <button class="btn btn-primary" onclick="initiateEmailSubmission()" style="width: 100%; padding: 10px; font-size: 14px; text-align: left; display: flex; align-items: center; justify-content: space-between;">
+                        <span>✉️ <strong>Prepare &amp; Send via Email</strong></span>
+                        <span style="font-size: 11px; opacity: 0.85;">Generate draft &amp; open mailer ➡️</span>
+                    </button>
+                    <button class="btn btn-secondary" id="btnLaunchPortal" onclick="initiatePortalSubmission()" style="width: 100%; padding: 10px; font-size: 14px; text-align: left; display: flex; align-items: center; justify-content: space-between;">
+                        <span>🌐 <strong>Open TPA Portal / IP Address</strong></span>
+                        <span style="font-size: 11px; opacity: 0.85;">Launch portal &amp; copy details ➡️</span>
+                    </button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeSubmitTpaModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+<div class="modal-overlay" id="emailModal">
+        <div class="modal-dialog" style="max-width: 650px;">
+            <div class="modal-header">
+                <h3>Prepare Email for TPA / Insurer</h3>
+                <button class="close-btn" onclick="closeEmailModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <div id="emailModalPortalBanner" class="mb-3 text-sm" style="display: none; background: #eff6ff; padding: 10px 14px; border: 1px solid #3b82f6; border-radius: 6px; color: #1e40af;">
+                    <div class="flex-between">
+                        <div>
+                            <strong>🌐 Insurer Portal / IP:</strong> <span id="emailModalPortalDisplay" class="font-mono text-xs font-semibold"></span>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-primary" onclick="initiatePortalSubmission()" style="padding: 2px 10px; font-size: 12px; background:#2563eb;">🌐 Launch Portal</button>
+                    </div>
+                </div>
+
+                <div class="mb-4 text-sm" style="background:#fff3cd; border: 2px solid #eab308; border-radius: 8px; padding: 12px 14px; color: #854d0e;">
+                    <div style="font-weight: 700; color: #9a3412; font-size: 13px; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+                        ⚠️ अति महत्वपूर्ण: ईमेल भेजने से पहले PDF फाइल अटैच करना अनिवार्य है!
+                    </div>
+                    <div style="font-size: 12px; line-height: 1.5; color: #78350f; margin-bottom: 8px;">
+                        ब्राउज़र सुरक्षा (Security Sandbox) के कारण Gmail या किसी भी वेबमेल में फाइलें ऑटोमैटिक अटैच नहीं हो सकतीं (केवल टेक्स्ट भरा जाता है)। TPA को केवल ईमेल टेक्स्ट नहीं, बल्कि <strong>PDF दस्तावेज अटैच करके भेजना ज़रूरी है:</strong>
+                    </div>
+                    <div style="background: #ffffff; border: 1px solid #fde047; border-radius: 6px; padding: 8px 12px; font-size: 12px; line-height: 1.6; color: #1e293b;">
+                        <div><strong>तरीका 1 (Drag &amp; Drop — सबसे आसान 🚀):</strong> बटन दबाते ही मरीज का फोल्डर स्क्रीन पर खुल जाएगा। फोल्डर में से PDF को माउस से पकड़कर Gmail विंडो में छोड़ (Drop) दें।</div>
+                        <div style="margin-top: 4px;"><strong>तरीका 2 (📎 Attach Button):</strong> Gmail में नीचे <strong>📎 (Paperclip)</strong> दबाएं, और फाइल चुनने वाली विंडो में <strong>Ctrl + V</strong> दबाकर <strong>Enter</strong> करें।</div>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label>Recipient Email (TPA / Insurer Desk)</label>
+                    <input type="email" id="emailRecipient" style="width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 6px; font-weight: 500;" placeholder="e.g. claims@tpa.com">
+                </div>
+                
+                <div class="field mb-3" style="background: #f0fdf4; border: 1.5px solid #22c55e; border-radius: 8px; padding: 10px 14px;">
+                    <div class="flex-between mb-1">
+                        <label style="margin-bottom:0; font-weight:700; color:#15803d; font-size:12px; display:flex; align-items:center; gap:6px;">
+                            <span>📁</span> Patient Folder Path (कंप्यूटर पर मरीज का फोल्डर)
+                        </label>
+                        <button type="button" class="btn btn-sm btn-primary" onclick="copyEmailPatientFolderPath()" style="padding: 3px 10px; font-size: 11px; background:#16a34a; border-color:#16a34a;">📋 Copy Folder Path</button>
+                    </div>
+                    <div id="emailPatientFolderPath" class="font-mono text-xs" style="color:#0f172a; word-break:break-all; padding:6px 8px; background:#fff; border:1px solid #bbf7d0; border-radius:4px; font-weight:600;">
+                        C:\HospitalTPA\storage\patients\...
+                    </div>
+                    <div style="font-size: 11px; color: #166534; margin-top: 5px; line-height: 1.4;">
+                        💡 <strong>फ़ाइल अटैच करने की आसान ट्रिक:</strong> जब Gmail या Outlook में <strong>📎 Attach</strong> दबाएं, तो File Picker के ऊपर <em>Address Bar</em> में यह Folder Path पेस्ट (<strong>Ctrl + V</strong>) करके <strong>Enter</strong> दबाएं — सीधे इस मरीज का फोल्डर खुल जाएगा!
+                    </div>
+                </div>
+
+                <div class="field">
+                    <div class="flex-between mb-1">
+                        <label style="margin-bottom:0; font-weight:600;">Selected Documents to Attach (भेजने हेतु चुने गए दस्तावेज़)</label>
+                        <button type="button" class="btn btn-sm btn-secondary" onclick="copyEmailPaths()" style="padding: 2px 8px; font-size: 11px;">📋 Copy All File Paths</button>
+                    </div>
+                    <div id="emailDocList" class="font-mono text-sm" style="padding: 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; max-height: 140px; overflow-y: auto;">
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label>Email Body (Ready to Send)</label>
+                    <textarea id="emailBodyContent" rows="8" style="font-family: inherit; line-height: 1.5;"></textarea>
+                </div>
+                <div style="font-size: 12px; color: #475569; background: #f1f5f9; padding: 6px 10px; border-radius: 6px; margin-top: 6px; display: flex; align-items: center; gap: 6px;">
+                    <span>📁</span>
+                    <span><strong>फोल्डर कहाँ खुला?</strong> Chrome फुलस्क्रीन होने पर फोल्डर पीछे रहता है — स्क्रीन के सबसे नीचे Windows टास्कबार पर <strong>📁 पीले फोल्डर आइकॉन</strong> पर क्लिक करें।</span>
+                </div>
+            </div>
+            <div class="modal-footer flex-between">
+                <div class="flex gap-2">
+                    <button class="btn btn-secondary" onclick="copyEmailContent()">📋 Copy Body</button>
+                    <button class="btn btn-secondary" onclick="openPatientFolderDirectly()" title="Open patient folder in Windows Explorer">📁 Open Folder</button>
+                </div>
+                <div class="flex gap-2">
+                    <button class="btn btn-secondary" onclick="closeEmailModal()">Close</button>
+                    <button class="btn btn-secondary" onclick="openMailClient('default')" title="Open via Outlook / Thunderbird / Windows Mail">📧 Outlook / App</button>
+                    <button class="btn btn-primary" style="background:#ea4335; border-color:#d93025; color:#fff;" onclick="openMailClient('gmail')" title="Open directly in Gmail Web in a new tab">🌐 Open in Gmail</button>
+                </div>
+            </div>
+        </div>
+      </div>
+
+    <!-- Portal Upload & File Helper Modal -->
+    <div class="modal-overlay" id="portalHelperModal">
+        <div class="modal-dialog" style="max-width: 620px;">
+            <div class="modal-header flex-between">
+                <h3 style="display:flex; align-items:center; gap:8px;">🌐 TPA Portal Upload Helper</h3>
+                <button class="close-btn" onclick="closePortalHelperModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3 text-sm" style="background:#eff6ff; padding: 12px 14px; border: 1px solid #3b82f6; border-radius: 6px; color: #1e40af;">
+                    <strong>🌐 Portal New Tab Me Khul Chuka Hai:</strong><br>
+                    TPA पोर्टल पर लॉगिन करके मरीज के क्लेम में फाइल अपलोड करने के लिए नीचे दिए गए 2 आसान तरीके इस्तेमाल करें:
+                </div>
+
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-bottom: 16px;">
+                    <div style="font-weight: 600; color: #0f172a; margin-bottom: 8px; font-size: 14px;">💡 पोर्टल पर फाइल अपलोड करने के 2 सबसे आसान तरीके:</div>
+                    
+                    <div style="margin-bottom: 10px; display: flex; gap: 10px; align-items: flex-start;">
+                        <span style="background: #2563eb; color: #fff; font-size: 11px; font-weight: bold; padding: 2px 7px; border-radius: 50%; margin-top: 2px;">1</span>
+                        <div>
+                            <strong>तरीका 1: Drag &amp; Drop (सीधा खींचकर छोड़ें)</strong>
+                            <div class="text-sm text-muted">कंप्यूटर स्क्रीन पर मरीज का फोल्डर अपने-आप खुल गया है। उस फोल्डर से फाइल को माउस से पकड़कर पोर्टल के "Drop Files / Upload" बॉक्स पर छोड़ दें।</div>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 10px; align-items: flex-start;">
+                        <span style="background: #2563eb; color: #fff; font-size: 11px; font-weight: bold; padding: 2px 7px; border-radius: 50%; margin-top: 2px;">2</span>
+                        <div>
+                            <strong>तरीका 2: Browse विंडो में Ctrl + V (1 Second Trick)</strong>
+                            <div class="text-sm text-muted">पोर्टल पर जब "Browse / Choose File" दबाएं, तो जो Windows विंडो खुले उसके <em>File name</em> में <strong>Ctrl + V</strong> दबाएं और <strong>Enter</strong> करें — सीधे वही फाइल लोड हो जाएगी!</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <div class="flex-between mb-1">
+                        <label style="margin-bottom:0;">📁 Patient Local Folder Path</label>
+                        <button type="button" class="btn btn-sm btn-secondary" onclick="copyPatientFolderPath()" style="padding: 2px 8px; font-size: 11px;">📋 Copy Folder Path</button>
+                    </div>
+                    <div id="portalHelperFolderPath" class="font-mono text-xs" style="padding: 8px 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 4px; word-break: break-all;">
+                    </div>
+                </div>
+
+                <div class="field">
+                    <div class="flex-between mb-1">
+                        <label style="margin-bottom:0;">📋 Patient Portal Search / Login Details</label>
+                        <button type="button" class="btn btn-sm btn-secondary" onclick="copyPatientPortalDetails()" style="padding: 2px 8px; font-size: 11px;">📋 Copy Details</button>
+                    </div>
+                    <div id="portalHelperPatientDetails" class="font-mono text-xs" style="padding: 8px 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 4px;">
+                    </div>
+                </div>
+
+                <div class="field" id="portalHelperSelectedDocsWrap" style="display:none;">
+                    <div class="flex-between mb-1">
+                        <label style="margin-bottom:0;">📄 Selected Document Paths</label>
+                        <button type="button" class="btn btn-sm btn-secondary" onclick="copyPortalSelectedPaths()" style="padding: 2px 8px; font-size: 11px;">📋 Copy File Paths</button>
+                    </div>
+                    <div id="portalHelperSelectedPaths" class="font-mono text-xs" style="padding: 8px 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 4px; max-height: 80px; overflow-y: auto;">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer flex-between">
+                <button class="btn btn-secondary" onclick="openPatientFolderDirectly()">📂 Re-open Folder in Explorer</button>
+                <div class="flex gap-2">
+                    <button class="btn btn-primary" onclick="relaunchPortalTab()">🌐 Go to Portal Tab</button>
+                    <button class="btn btn-secondary" onclick="closePortalHelperModal()">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+                            <div class="modal-overlay" id="uploadDocModal">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3>Upload Patient Document</h3>
+                <button class="close-btn" onclick="closeUploadModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="field">
+                    <label class="req">Document Category</label>
+                    <select id="uploadCategory">
+                        <option value="Admission">Admission / ID Card</option>
+                        <option value="PreAuthorization">Pre-Authorization</option>
+                        <option value="Clinical">Clinical / Doctor Notes</option>
+                        <option value="Investigation">Investigation / Lab Reports</option>
+                        <option value="Discharge">Discharge Summary</option>
+                        <option value="Settlement">Settlement Papers</option>
+                        <option value="Payment">Payment Proof / UTR</option>
+                        <option value="Reconsideration">Reconsideration</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label class="req">Select File (PDF, JPG, PNG up to 25MB)</label>
+                    
+                    <div style="display: flex; gap: 15px; margin-top: 5px;">
+                        <div style="flex:1;">
+                            <label for="uploadFileInput" class="btn btn-secondary w-full" style="text-align:center; display:block; cursor:pointer; padding: 10px; border: 1px dashed var(--border);">
+                                📁 Choose from PC / Gallery
+                            </label>
+                            <input type="file" id="uploadFileInput" style="display: none;">
+                        </div>
+                        <div style="flex:1;">
+                            <label for="cameraFileInput" class="btn btn-secondary w-full" style="text-align:center; display:block; cursor:pointer; padding: 10px; border: 1px dashed var(--border);">
+                                📷 Open Camera
+                            </label>
+                            <input type="file" id="cameraFileInput" accept="image/*" capture="environment" style="display: none;">
+                        </div>
+                    </div>
+                    
+                    <div id="selectedFileName" style="margin-top: 10px; font-size: 14px; font-weight: 500; color: var(--primary); text-align: center; display: none;">
+                        <!-- File name will appear here -->
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeUploadModal()">Cancel</button>
+                <button class="btn btn-primary" id="btnConfirmUpload">Upload File</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Payment Modal -->
+    <div class="modal-overlay" id="addPaymentModal">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3>Record Payment</h3>
+                <button class="close-btn" onclick="closeAddPaymentModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="paymentErrorMsg" style="display:none; color: #dc2626; background: #fee2e2; padding: 10px; border-radius: 4px; margin-bottom: 15px; font-size: 0.9rem;"></div>
+                <div class="grid2">
+                    <div class="field">
+                        <label class="req">Received Amount (INR)</label>
+                        <input type="number" id="modalPayReceived" placeholder="0.00">
+                    </div>
+                    <div class="field">
+                        <label class="req">Date of Receiving</label>
+                        <input type="date" id="modalPayDate">
+                    </div>
+                    <div class="field">
+                        <label>TDS (INR)</label>
+                        <input type="number" id="modalPayTds" placeholder="0.00">
+                    </div>
+                    <div class="field">
+                        <label>Shortfall / Deduction (INR)</label>
+                        <input type="number" id="modalPayDed" placeholder="0.00" readonly style="background-color: #f3f4f6;">
+                    </div>
+                </div>
+                <div class="field">
+                    <label class="req">UTR / Bank Transaction ID</label>
+                    <input type="text" id="modalPayUtr" placeholder="Bank Reference / UTR Number">
+                </div>
+                <div class="field">
+                    <label>Remarks</label>
+                    <textarea id="modalPayRemarks" rows="2" placeholder="Optional notes"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer" style="display:flex; justify-content:space-between;">
+                <div>
+                    <button class="btn btn-secondary" id="btnPaymentReconsideration" style="background-color: #f59e0b; color: white; border:none; display:none;">Initiate Reconsideration</button>
+                </div>
+                <div>
+                    <button class="btn btn-secondary" onclick="closeAddPaymentModal()">Cancel</button>
+                    <button class="btn btn-primary" id="btnConfirmPayment">Save Payment</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Initiate Reconsideration Modal -->
+    <div class="modal-overlay" id="initReconModal">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3>Initiate Reconsideration</h3>
+                <button class="close-btn" onclick="closeInitReconModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="field">
+                    <label class="req">Reason for Reconsideration</label>
+                    <input type="text" id="modalReconReason" placeholder="e.g., Unjustified deduction of implant expenses">
+                </div>
+                <div class="field">
+                    <label>Amount Requested (INR)</label>
+                    <input type="number" id="modalReconAmt" placeholder="0.00">
+                </div>
+                <div class="field">
+                    <label>Remarks</label>
+                    <textarea id="modalReconRemarks" rows="3" placeholder="Supporting details"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeInitReconModal()">Cancel</button>
+                <button class="btn btn-primary" id="btnConfirmRecon">Initiate</button>
+            </div>
+        </div>
+    </div>
+
+<script src="js/modals.js?v=1792828800000"></script>
+<script src="js/api.js?v=1792828800000"></script>
+    <script src="js/app.js?v=1792828800000"></script>
+    <script src="js/workflow.js?v=1792828800000"></script>
+    <script src="js/patient-folder.js?v=1792828800000"></script>
+</body>
+</html>

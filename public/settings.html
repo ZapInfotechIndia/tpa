@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>System Settings - TPA Mitra</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+    <style>
+        .hidden-setting { display: none !important; }
+        .key-saved-state {
+            padding: 1rem;
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 8px;
+            color: #166534;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        /* Hide Universal Folder button and Username on this page only */
+        #ai-explorer-btn { display: none !important; }
+        #header-user-name { display: none !important; }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div style="display:flex; flex-direction:column; align-items:center;"><img src="/images/tpa-mitra-logo.png" alt="TPA Mitra" class="logo" style="height:36px; width:auto;"><div style="font-size:0.55rem; letter-spacing:2px; opacity:0.7; color:#fff; margin-top:2px; font-weight:600;">TPA &bull; HOSPITAL &bull; INSURANCE</div></div>
+            </div>
+            <nav class="sidebar-nav"></nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="header-bar">
+                <div class="header-title">System Admin Settings</div>
+                <div class="header-user">
+                    <button class="btn btn-secondary btn-sm" onclick="location.href='dashboard.html'" style="margin-right:8px;">&#127968; Dashboard</button>
+                    <button class="btn btn-secondary btn-sm" onclick="location.href='admin/index.html'" style="margin-right:15px;">&#8617; Back to Admin</button>
+                    
+                    <span id="header-user-name" class="font-semibold"></span>
+                    <button class="btn btn-ghost btn-sm" id="logout-btn">Logout</button>
+                </div>
+            </header>
+
+            <div class="content-area">
+                <div class="card p-6" style="max-width: 600px;">
+                    <h2 class="mb-4">Master AI Configuration</h2>
+                    <p class="text-sm text-muted mb-6">Enter the Google Gemini API Key for this hospital instance. This key will be used globally for all operators when using AI Auto-Fill. Get your API key from <a href="https://aistudio.google.com/app/apikey" target="_blank" style="color:var(--primary)">Google AI Studio</a>.</p>
+                    
+                    <!-- Saved State UI -->
+                    <div id="savedStateUI" class="key-saved-state hidden-setting mb-4">
+                        <div>
+                            <div class="font-semibold">&#10004; API Key is Configured</div>
+                            <div class="text-sm" style="color: #15803d; opacity: 0.8;">The AI Autofill feature is active.</div>
+                        </div>
+                        <button class="btn btn-secondary btn-sm" id="btnEditSettings">Change / Edit</button>
+                    </div>
+
+                    <!-- Edit State UI -->
+                    <div id="editStateUI" class="hidden-setting">
+                        <div class="form-group mb-4">
+                            <label class="req">Google Gemini API Key</label>
+                            <input type="password" id="gemini_api_key" class="form-control" placeholder="AIzaSy..." autocomplete="off">
+                            <div class="text-sm mt-1" style="color: #6b7280;">Leave blank to disable AI and enforce Manual Mode.</div>
+                        </div>
+                        
+                        <div class="flex gap-2">
+                            <button class="btn btn-primary" id="btnSaveSettings">Save Key</button>
+                            <button class="btn btn-ghost hidden-setting" id="btnCancelEdit">Cancel</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const savedStateUI = document.getElementById('savedStateUI');
+            const editStateUI = document.getElementById('editStateUI');
+            const btnCancelEdit = document.getElementById('btnCancelEdit');
+            const inputKey = document.getElementById('gemini_api_key');
+            let hasKey = false;
+            
+            function showSavedState() {
+                savedStateUI.classList.remove('hidden-setting');
+                editStateUI.classList.add('hidden-setting');
+            }
+
+            function showEditState(allowCancel = true) {
+                savedStateUI.classList.add('hidden-setting');
+                editStateUI.classList.remove('hidden-setting');
+                if (allowCancel) {
+                    btnCancelEdit.classList.remove('hidden-setting');
+                } else {
+                    btnCancelEdit.classList.add('hidden-setting');
+                }
+            }
+
+            try {
+                const res = await apiGet('/settings');
+                if (res && res.data && res.data.gemini_api_key) {
+                    inputKey.value = res.data.gemini_api_key;
+                    hasKey = true;
+                    showSavedState();
+                } else {
+                    showEditState(false);
+                }
+            } catch(e) {
+                console.error('Failed to load settings', e);
+                showEditState(false);
+            }
+            
+            document.getElementById('btnEditSettings').onclick = () => {
+                showEditState(hasKey);
+            };
+
+            btnCancelEdit.onclick = () => {
+                showSavedState();
+            };
+            
+            document.getElementById('btnSaveSettings').onclick = async () => {
+                const val = inputKey.value;
+                try {
+                    const btn = document.getElementById('btnSaveSettings');
+                    btn.disabled = true;
+                    btn.innerHTML = 'Saving...';
+
+                    await apiPost('/settings', { key: 'gemini_api_key', value: val });
+                    
+                    if (window.showToast) window.showToast('Settings saved successfully!', 'success');
+                    
+                    hasKey = !!val;
+                    if (hasKey) {
+                        showSavedState();
+                    } else {
+                        showEditState(false);
+                    }
+                } catch(e) {
+                    alert('Error saving settings: ' + e.message);
+                } finally {
+                    const btn = document.getElementById('btnSaveSettings');
+                    btn.disabled = false;
+                    btn.innerHTML = 'Save Key';
+                }
+            };
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hospital Settings - Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/components.css">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar"><div class="sidebar-header"><div style="display:flex; flex-direction:column; align-items:center;"><img src="/images/tpa-mitra-logo.png" alt="TPA Mitra" class="logo" style="height:36px; width:auto;"><div style="font-size:0.55rem; letter-spacing:2px; opacity:0.7; color:#fff; margin-top:2px; font-weight:600;">TPA &bull; HOSPITAL &bull; INSURANCE</div></div></div><nav class="sidebar-nav"></nav></aside>
+        <main class="main-content">
+            <header class="header-bar">
+                <div class="header-title flex align-center gap-2"><span class="text-muted text-sm" onclick="location.href='index.html'" style="cursor:pointer;">Admin &gt; </span> Hospital Profile &amp; ROHINI Configuration</div>
+                <div class="header-user"><span id="header-user-name" class="font-semibold"></span><button class="btn btn-ghost btn-sm" id="logout-btn">Logout</button></div>
+            </header>
+            <div class="content-area">
+                <div class="card" style="max-width: 800px; margin: 0 auto;">
+                    <div class="card-head"><h2>Hospital Master Details</h2></div>
+                    <div class="card-body">
+                        <div class="field">
+                            <label class="req">Hospital Full Name</label>
+                            <input type="text" id="hospName" placeholder="e.g. City Multi-Speciality Hospital">
+                        </div>
+                        <div class="grid2">
+                            <div class="field">
+                                <label class="req">Hospital ROHINI ID</label>
+                                <input type="text" id="hospRohini" placeholder="8900000000001">
+                            </div>
+                            <div class="field">
+                                <label>Internal Hospital Code</label>
+                                <input type="text" id="hospCode" placeholder="HOSP-01">
+                            </div>
+                        </div>
+                        <div class="grid2">
+                            <div class="field">
+                                <label>Campus Location / Branch</label>
+                                <input type="text" id="hospLoc" placeholder="Main Campus, Sector 4">
+                            </div>
+                            <div class="field">
+                                <label>Official Phone Number</label>
+                                <input type="text" id="hospPhone" placeholder="+91 11 2345 6789">
+                            </div>
+                        </div>
+                        <div class="grid2">
+                            <div class="field">
+                                <label>Fax Number</label>
+                                <input type="text" id="hospFax" placeholder="+91 11 2345 6780">
+                            </div>
+                            <div class="field">
+                                <label>NABH / Other Identifiers</label>
+                                <input type="text" id="hospOther" placeholder="NABH-2022-XXXX">
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label>Full Postal Address</label>
+                            <textarea id="hospAddress" rows="3" placeholder="Plot 12, Healthcare Avenue, New Delhi - 110001"></textarea>
+                        </div>
+                        <div class="mt-4 flex gap-2">
+                            <button class="btn btn-primary" id="btnSaveHospital">Save Hospital Settings</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="../js/api.js"></script>
+    <script src="../js/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadHospitalProfile();
+
+            document.getElementById('btnSaveHospital').addEventListener('click', async () => {
+                const name = document.getElementById('hospName').value.trim();
+                const rohini_id = document.getElementById('hospRohini').value.trim();
+                const hospital_code = document.getElementById('hospCode').value.trim();
+                const location = document.getElementById('hospLoc').value.trim();
+                const phone = document.getElementById('hospPhone').value.trim();
+                const fax = document.getElementById('hospFax').value.trim();
+                const other_identifiers = document.getElementById('hospOther').value.trim();
+                const address = document.getElementById('hospAddress').value.trim();
+
+                if (!name || !rohini_id) {
+                    showToast('Hospital Name and ROHINI ID are mandatory.', 'warning');
+                    return;
+                }
+
+                try {
+                    await apiPut('/admin/hospital', {
+                        name, rohini_id, hospital_code, location, phone, fax, other_identifiers, address
+                    });
+                    showToast('✅ Hospital settings saved successfully!', 'success');
+                } catch (err) {
+                    showToast('Failed to save hospital settings: ' + err.message, 'error');
+                }
+            });
+        });
+
+        async function loadHospitalProfile() {
+            try {
+                const res = await apiGet('/admin/hospital');
+                if (res && res.data) {
+                    const h = res.data;
+                    document.getElementById('hospName').value = h.name || '';
+                    document.getElementById('hospRohini').value = h.rohini_id || '';
+                    document.getElementById('hospCode').value = h.hospital_code || '';
+                    document.getElementById('hospLoc').value = h.location || '';
+                    document.getElementById('hospPhone').value = h.phone || '';
+                    document.getElementById('hospFax').value = h.fax || '';
+                    document.getElementById('hospOther').value = h.other_identifiers || '';
+                    document.getElementById('hospAddress').value = h.address || '';
+                }
+            } catch (err) {
+                console.error('Failed to load hospital settings:', err);
+                showToast('Failed to load hospital profile.', 'error');
+            }
+        }
+    </script>
+</body>
+</html>
